@@ -1,14 +1,17 @@
-﻿<?xml version = "1.0" encoding = "UTF-8" ?>
-<Application xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+﻿<Application xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
-             xmlns:local="clr-namespace:CMCore.Mobile"
              x:Class="CMCore.Mobile.App">
+
     <Application.Resources>
         <ResourceDictionary>
-            <ResourceDictionary.MergedDictionaries>
-                <ResourceDictionary Source="Resources/Styles/Colors.xaml" />
-                <ResourceDictionary Source="Resources/Styles/Styles.xaml" />
-            </ResourceDictionary.MergedDictionaries>
+            <Color x:Key="BackgroundColor">#101416</Color>
+            <Color x:Key="SurfaceColor">#1A1F23</Color>
+            <Color x:Key="ButtonColor">#2A3035</Color>
+            <Color x:Key="BorderColor">#30383E</Color>
+            <Color x:Key="AccentColor">#03D0D0</Color>
+            <Color x:Key="TextColor">#E8EDF0</Color>
+            <Color x:Key="MutedColor">#98A3AD</Color>
         </ResourceDictionary>
     </Application.Resources>
+
 </Application>
