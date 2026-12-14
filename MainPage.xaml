@@ -3,9 +3,7 @@
              x:Class="CMCore.Mobile.MainPage"
              Shell.NavBarIsVisible="False"
              BackgroundColor="{StaticResource BackgroundColor}">
-
     <VerticalStackLayout Padding="24" Spacing="20">
-
         <HorizontalStackLayout Spacing="2">
             <Image Source="CMLogo.png" WidthRequest="48" HeightRequest="36" Aspect="AspectFit"/>
             <Label Text="Core" FontSize="28" FontAttributes="Bold" TextColor="{StaticResource AccentColor}" VerticalOptions="Center"/>
@@ -15,6 +13,7 @@
 
         <Label Text="Manage your connected devices." FontSize="14" TextColor="{StaticResource MutedColor}"/>
 
+        <!-- Personal PC -->
         <Border BackgroundColor="{StaticResource SurfaceColor}" Stroke="{StaticResource BorderColor}" StrokeShape="RoundRectangle 16" Padding="18">
             <VerticalStackLayout Spacing="6">
                 <Label Text="Windows" FontSize="20" TextColor="{StaticResource TextColor}"/>
@@ -22,20 +21,26 @@
             </VerticalStackLayout>
         </Border>
 
+        <!-- OpenBench -->
         <Border BackgroundColor="{StaticResource SurfaceColor}" Stroke="{StaticResource BorderColor}" StrokeShape="RoundRectangle 16" Padding="18">
             <VerticalStackLayout Spacing="6">
                 <Label Text="OpenBench" FontSize="20" TextColor="{StaticResource TextColor}"/>
                 <Label Text="Ubuntu Linux" TextColor="{StaticResource MutedColor}"/>
+                <Label x:Name="OpenBenchStatus" Text="Not checked" FontSize="12" TextColor="{StaticResource MutedColor}"/>
             </VerticalStackLayout>
         </Border>
 
+        <!-- Samsung TV -->
         <Border BackgroundColor="{StaticResource SurfaceColor}" Stroke="{StaticResource BorderColor}" StrokeShape="RoundRectangle 16" Padding="18">
             <VerticalStackLayout Spacing="6">
                 <Label Text="Samsung TV" FontSize="20" TextColor="{StaticResource TextColor}"/>
                 <Label Text="Entertainment" TextColor="{StaticResource MutedColor}"/>
+                <Label x:Name="TvStatus" Text="Not checked" FontSize="12" TextColor="{StaticResource MutedColor}"/>
+
+                <Button Text="Home" Clicked="TvKey_Clicked" CommandParameter="KEY_HOME" BackgroundColor="{StaticResource ButtonColor}" TextColor="{StaticResource TextColor}" CornerRadius="12"/>
             </VerticalStackLayout>
         </Border>
 
+        <Button x:Name="RefreshButton" Text="Refresh devices" Clicked="Refresh_Clicked" BackgroundColor="{StaticResource ButtonColor}" TextColor="{StaticResource TextColor}" CornerRadius="12"/>
     </VerticalStackLayout>
-
 </ContentPage>
