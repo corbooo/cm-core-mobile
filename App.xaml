@@ -1,7 +1,6 @@
 ﻿<Application xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              x:Class="CMCore.Mobile.App">
-
     <Application.Resources>
         <ResourceDictionary>
             <Color x:Key="BackgroundColor">#101416</Color>
@@ -11,7 +10,14 @@
             <Color x:Key="AccentColor">#03D0D0</Color>
             <Color x:Key="TextColor">#E8EDF0</Color>
             <Color x:Key="MutedColor">#98A3AD</Color>
+
+            <Style TargetType="Button">
+                <Setter Property="BackgroundColor" Value="{StaticResource ButtonColor}"/>
+                <Setter Property="TextColor" Value="{StaticResource TextColor}"/>
+                <Setter Property="CornerRadius" Value="12"/>
+                <Setter Property="MinimumHeightRequest" Value="48"/>
+                <Setter Property="FontSize" Value="14"/>
+            </Style>
         </ResourceDictionary>
     </Application.Resources>
-
 </Application>

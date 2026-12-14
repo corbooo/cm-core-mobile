@@ -1,0 +1,53 @@
+
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="CMCore.Mobile.Views.TvRemotePage"
+             Shell.NavBarIsVisible="False"
+             BackgroundColor="{StaticResource BackgroundColor}">
+    <ScrollView>
+        <VerticalStackLayout Padding="24" Spacing="18">
+            <HorizontalStackLayout Spacing="12">
+                <Button Text="‹" Clicked="Back_Clicked" WidthRequest="48"/>
+                <Label Text="Samsung TV" FontSize="26" FontAttributes="Bold" TextColor="{StaticResource TextColor}" VerticalOptions="Center"/>
+            </HorizontalStackLayout>
+
+            <VerticalStackLayout x:Name="RemoteControls" Spacing="16">
+                <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+                    <Button Text="Power on" Clicked="Wake_Clicked" BackgroundColor="#203B3E" TextColor="{StaticResource AccentColor}"/>
+                    <Button Grid.Column="1" Text="Power off" CommandParameter="KEY_POWER" Clicked="Key_Clicked"/>
+                </Grid>
+
+                <Border BackgroundColor="{StaticResource SurfaceColor}" Stroke="{StaticResource BorderColor}" StrokeShape="RoundRectangle 16" Padding="16">
+                    <VerticalStackLayout Spacing="12">
+                        <Label Text="NAVIGATION" TextColor="{StaticResource MutedColor}" FontSize="12"/>
+
+                        <Grid ColumnDefinitions="*,*,*" RowDefinitions="60,60,60" ColumnSpacing="8" RowSpacing="8">
+                            <Button Grid.Column="1" Text="▲" CommandParameter="KEY_UP" Clicked="Key_Clicked"/>
+
+                            <Button Grid.Row="1" Text="◀" CommandParameter="KEY_LEFT" Clicked="Key_Clicked"/>
+                            <Button Grid.Row="1" Grid.Column="1" Text="OK" CommandParameter="KEY_ENTER" Clicked="Key_Clicked" BackgroundColor="{StaticResource AccentColor}" TextColor="{StaticResource BackgroundColor}"/>
+                            <Button Grid.Row="1" Grid.Column="2" Text="▶" CommandParameter="KEY_RIGHT" Clicked="Key_Clicked"/>
+
+                            <Button Grid.Row="2" Grid.Column="1" Text="▼" CommandParameter="KEY_DOWN" Clicked="Key_Clicked"/>
+                        </Grid>
+
+                        <Grid ColumnDefinitions="*,*,*" ColumnSpacing="8">
+                            <Button Text="Back" CommandParameter="KEY_RETURN" Clicked="Key_Clicked"/>
+                            <Button Grid.Column="1" Text="Home" CommandParameter="KEY_HOME" Clicked="Key_Clicked"/>
+                            <Button Grid.Column="2" Text="Exit" CommandParameter="KEY_EXIT" Clicked="Key_Clicked"/>
+                        </Grid>
+                    </VerticalStackLayout>
+                </Border>
+
+                <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto" ColumnSpacing="8" RowSpacing="8">
+                    <Button Text="Source" CommandParameter="KEY_SOURCE" Clicked="Key_Clicked"/>
+                    <Button Grid.Column="1" Text="Live TV" CommandParameter="KEY_TV" Clicked="Key_Clicked"/>
+                    <Button Grid.Row="1" Text="Mute" CommandParameter="KEY_MUTE" Clicked="Key_Clicked"/>
+                    <Button Grid.Row="1" Grid.Column="1" Text="Guide" CommandParameter="KEY_GUIDE" Clicked="Key_Clicked"/>
+                </Grid>
+            </VerticalStackLayout>
+
+            <Label x:Name="FeedbackText" Text="Ready" TextColor="{StaticResource MutedColor}" FontSize="12"/>
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>

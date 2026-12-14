@@ -5,7 +5,7 @@
              BackgroundColor="{StaticResource BackgroundColor}">
     <VerticalStackLayout Padding="24" Spacing="20">
         <HorizontalStackLayout Spacing="2">
-            <Image Source="CMLogo.png" WidthRequest="48" HeightRequest="36" Aspect="AspectFit"/>
+            <Image Source="cmlogo.png" WidthRequest="48" HeightRequest="36" Aspect="AspectFit"/>
             <Label Text="Core" FontSize="28" FontAttributes="Bold" TextColor="{StaticResource AccentColor}" VerticalOptions="Center"/>
         </HorizontalStackLayout>
 
@@ -37,7 +37,7 @@
                 <Label Text="Entertainment" TextColor="{StaticResource MutedColor}"/>
                 <Label x:Name="TvStatus" Text="Not checked" FontSize="12" TextColor="{StaticResource MutedColor}"/>
 
-                <Button Text="Home" Clicked="TvKey_Clicked" CommandParameter="KEY_HOME" BackgroundColor="{StaticResource ButtonColor}" TextColor="{StaticResource TextColor}" CornerRadius="12"/>
+                <Button Text="Open remote ›" Clicked="OpenTvRemote_Clicked"/>
             </VerticalStackLayout>
         </Border>
 

@@ -38,14 +38,5 @@ public partial class MainPage : ContentPage
         label.TextColor = Color.FromArgb(reachable ? "#90EE90" : "#FF6347");
     }
 
-    private async void TvKey_Clicked(object? sender, EventArgs e)
-    {
-        if (sender is not Button button || button.CommandParameter is not string key) return;
-
-        button.IsEnabled = false;
-
-        try { await _tvService.SendKeyAsync(key); }
-        catch (Exception ex) { await DisplayAlertAsync("TV Error", ex.Message, "OK"); }
-        finally { button.IsEnabled = true; }
-    }
+    private async void OpenTvRemote_Clicked(object? sender, EventArgs e) { await Navigation.PushAsync(new Views.TvRemotePage(_tvService)); }
 }

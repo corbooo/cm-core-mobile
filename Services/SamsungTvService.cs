@@ -8,6 +8,7 @@ namespace CMCore.Mobile.Services;
 
 public class SamsungTvService
 {
+    private readonly WakeOnLanService _wakeService = new();
     private const string TokenKey = "samsung_tv_token";
 
     public async Task SendKeyAsync(string key)
@@ -27,12 +28,9 @@ public class SamsungTvService
             {
                 if (certificate == null) return false;
 
-                string hash = Convert.ToHexString(
-                    SHA256.HashData(certificate.GetRawCertData()));
+                string hash = Convert.ToHexString(SHA256.HashData(certificate.GetRawCertData()));
 
-                return hash.Equals(
-                    DeviceSettings.TvCertificateSha256,
-                    StringComparison.OrdinalIgnoreCase);
+                return hash.Equals(DeviceSettings.TvCertificateSha256, StringComparison.OrdinalIgnoreCase);
             };
 
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(45));
@@ -41,16 +39,12 @@ public class SamsungTvService
         while (true)
         {
             string response = await ReceiveMessageAsync(socket, timeout.Token);
-
             using var document = JsonDocument.Parse(response);
-
             var root = document.RootElement;
 
-            if (!root.TryGetProperty("event", out var eventProperty))
-                continue;
+            if (!root.TryGetProperty("event", out var eventProperty)) continue;
 
             string? eventName = eventProperty.GetString();
-
             if (eventName == "ms.channel.unauthorized") throw new Exception("TV authorization denied.");
 
             if (eventName == "ms.channel.connect")
@@ -83,9 +77,7 @@ public class SamsungTvService
         await Task.Delay(500);
     }
 
-    private async Task<string> ReceiveMessageAsync(
-        ClientWebSocket socket,
-        CancellationToken cancellationToken)
+    private async Task<string> ReceiveMessageAsync(ClientWebSocket socket, CancellationToken cancellationToken)
     {
         byte[] buffer = new byte[4096];
         using var message = new MemoryStream();
@@ -104,5 +96,15 @@ public class SamsungTvService
         while (!result.EndOfMessage);
 
         return Encoding.UTF8.GetString(message.ToArray());
+    }
+
+
+    public async Task WakeAsync()
+    {
+        for (int i = 0; i < 5; i++)
+        {
+            await _wakeService.WakeAsync(DeviceSettings.TvMacAddress, DeviceSettings.BroadcastAddress);
+            if (i < 4) await Task.Delay(1000);
+        }
     }
 }
