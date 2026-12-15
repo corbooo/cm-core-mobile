@@ -15,12 +15,6 @@ public partial class OpenBenchPage : ContentPage
 
     private async void Back_Clicked(object? sender, EventArgs e) { if (!_busy) await Navigation.PopAsync(); }
     protected override bool OnBackButtonPressed() { return _busy || base.OnBackButtonPressed(); }
-    private void More_Clicked(object? sender, EventArgs e)
-    {
-        ExtraControls.IsVisible = !ExtraControls.IsVisible;
-        MoreButton.Text = ExtraControls.IsVisible ? "Fewer controls  ⌃" : "More controls  ⌄";
-    }
-
     private async void Refresh_Clicked(object? sender, EventArgs e)
     {
         await RunAsync(async () =>
@@ -84,29 +78,12 @@ public partial class OpenBenchPage : ContentPage
         });
     }
 
-    private async void ShareKey_Clicked(object? sender, EventArgs e)
-    {
-        await RunAsync(async () =>
-        {
-            string publicKey = await _service.GetPublicKeyAsync();
-
-            await Share.Default.RequestAsync(new ShareTextRequest
-            {
-                Title = "CM Core SSH public key",
-                Text = publicKey
-            });
-
-            return "Authorize the public key on OpenBench.";
-        });
-    }
-
     private async Task RunAsync(Func<Task<string>> action)
     {
         if (_busy) return;
 
         _busy = true;
         Controls.IsEnabled = false;
-        MoreButton.IsEnabled = false;
 
         FeedbackText.Text = "Working...";
         FeedbackText.TextColor = Color.FromArgb("#98A3AD");
@@ -118,14 +95,13 @@ public partial class OpenBenchPage : ContentPage
         }
         catch (Exception ex)
         {
-            FeedbackText.Text = ex.Message;
+            FeedbackText.Text = UserFeedback.Message(ex);
             FeedbackText.TextColor = Color.FromArgb("#FF6347");
         }
         finally
         {
             _busy = false;
             Controls.IsEnabled = true;
-            MoreButton.IsEnabled = true;
         }
     }
 

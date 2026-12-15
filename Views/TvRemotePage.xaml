@@ -6,7 +6,7 @@
              SafeAreaEdges="Container"
              BackgroundColor="{StaticResource BackgroundColor}">
 
-    <Grid Padding="18,12" RowDefinitions="Auto,*,Auto" RowSpacing="10">
+    <Grid Padding="18,12" RowDefinitions="Auto,*" RowSpacing="10">
         <!-- Header -->
         <VerticalStackLayout Spacing="8">
             <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
@@ -14,25 +14,25 @@
                 <Label Grid.Column="1" Text="Samsung TV" FontSize="25" FontAttributes="Bold" TextColor="{StaticResource TextColor}" VerticalOptions="Center"/>
             </Grid>
 
-            <Label x:Name="FeedbackText" Text="Ready" TextColor="{StaticResource MutedColor}" FontSize="12"/>
+            <Label x:Name="FeedbackText" MaxLines="3" LineBreakMode="TailTruncation" Text="Ready" TextColor="{StaticResource MutedColor}" FontSize="12"/>
         </VerticalStackLayout>
 
         <!-- Remote -->
-        <ScrollView Grid.Row="1" x:Name="RemoteScroll" SizeChanged="RemoteScroll_SizeChanged" VerticalScrollBarVisibility="Never">
+        <ScrollView Grid.Row="1" x:Name="RemoteScroll" VerticalScrollBarVisibility="Never">
             <VerticalStackLayout x:Name="RemoteControls" Spacing="12">
                 <!-- Essential controls -->
-                <Grid x:Name="CompactControls" RowDefinitions="Auto,Auto,*,Auto" RowSpacing="10">
+                <Grid RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="10">
                     <!-- Power -->
                     <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
-                        <Button Text="Power on" Clicked="Wake_Clicked" BackgroundColor="#203B3E" TextColor="{StaticResource AccentColor}"/>
-                        <Button Grid.Column="1" Text="Power toggle" CommandParameter="KEY_POWER" Clicked="Key_Clicked"/>
+                        <Button Text="Power on" ImageSource="power_on.png" ContentLayout="Left,8" Style="{StaticResource WakeButtonStyle}" Clicked="Wake_Clicked"/>
+                        <Button Grid.Column="1" Text="Power toggle" Style="{StaticResource PowerDownButtonStyle}" CommandParameter="KEY_POWER" Clicked="Key_Clicked"/>
                     </Grid>
 
                     <!-- Volume -->
-                    <Border Grid.Row="1" BackgroundColor="{StaticResource SurfaceColor}" Stroke="{StaticResource BorderColor}" StrokeShape="RoundRectangle 16" Padding="12">
+                    <Border Grid.Row="1" BackgroundColor="{StaticResource SurfaceColor}" Stroke="{StaticResource BorderColor}" StrokeShape="RoundRectangle 22" Padding="12">
                         <VerticalStackLayout Spacing="8">
                             <Grid ColumnDefinitions="*,Auto,*">
-                                <Label Text="VOLUME" FontSize="12" TextColor="{StaticResource MutedColor}" VerticalOptions="Center"/>
+                                <Label Text="Volume" FontSize="15" FontAttributes="Bold" TextColor="{StaticResource MutedColor}" VerticalOptions="Center"/>
                                 <Label Grid.Column="1" x:Name="CurrentVolumeText" Text="—" FontSize="32" FontAttributes="Bold" TextColor="{StaticResource AccentColor}" VerticalOptions="Center"/>
                                 <Button Grid.Column="2" Text="↻" Clicked="RefreshVolume_Clicked" FontSize="22" WidthRequest="44" MinimumHeightRequest="40" HorizontalOptions="End"/>
                             </Grid>
@@ -46,11 +46,11 @@
                     </Border>
 
                     <!-- Directional controls -->
-                    <Border Grid.Row="2" BackgroundColor="{StaticResource SurfaceColor}" Stroke="{StaticResource BorderColor}" StrokeShape="RoundRectangle 16" Padding="12">
-                        <Grid RowDefinitions="Auto,*,Auto" RowSpacing="10">
-                            <Label Text="NAVIGATION" FontSize="12" TextColor="{StaticResource MutedColor}"/>
+                    <Border Grid.Row="2" BackgroundColor="{StaticResource SurfaceColor}" Stroke="{StaticResource BorderColor}" StrokeShape="RoundRectangle 22" Padding="12">
+                        <Grid RowDefinitions="Auto,Auto,Auto" RowSpacing="10">
+                            <Label Text="Navigation" FontSize="18" FontAttributes="Bold" TextColor="{StaticResource MutedColor}"/>
 
-                            <Grid Grid.Row="1" ColumnDefinitions="*,*,*" RowDefinitions="*,*,*" ColumnSpacing="8" RowSpacing="8">
+                            <Grid Grid.Row="1" ColumnDefinitions="*,*,*" RowDefinitions="60,60,60" ColumnSpacing="8" RowSpacing="8">
                                 <Button Grid.Column="1" Text="▲" CommandParameter="KEY_UP" Clicked="Key_Clicked" FontSize="24"/>
 
                                 <Button Grid.Row="1" Text="◀" CommandParameter="KEY_LEFT" Clicked="Key_Clicked" FontSize="24"/>
@@ -75,31 +75,24 @@
                     </Grid>
                 </Grid>
 
-                <!-- Expanded controls -->
-                <VerticalStackLayout x:Name="ExtraControls" IsVisible="False" Spacing="12">
-                    <Label Text="Additional controls" FontSize="20" FontAttributes="Bold" TextColor="{StaticResource TextColor}"/>
+                <!-- Additional controls, always visible -->
+                <VerticalStackLayout  Spacing="12">
+                    <Label Text="More remote controls" FontSize="20" FontAttributes="Bold" TextColor="{StaticResource TextColor}"/>
 
                     <!-- Precise volume -->
-                    <Border BackgroundColor="{StaticResource SurfaceColor}" Stroke="{StaticResource BorderColor}" StrokeShape="RoundRectangle 16" Padding="16">
+                    <Border BackgroundColor="{StaticResource SurfaceColor}" Stroke="{StaticResource BorderColor}" StrokeShape="RoundRectangle 22" Padding="15">
                         <VerticalStackLayout Spacing="12">
-                            <Label Text="PRECISE VOLUME" FontSize="12" TextColor="{StaticResource MutedColor}"/>
+                            <Label Text="Precise volume" FontSize="18" FontAttributes="Bold" TextColor="{StaticResource MutedColor}"/>
                             <Label x:Name="TargetVolumeText" Text="Selected: 3" FontSize="24" TextColor="{StaticResource AccentColor}" HorizontalOptions="Center"/>
 
-                            <Slider x:Name="VolumeSlider" Minimum="0" Maximum="100" Value="3" ValueChanged="VolumeSlider_Changed" MinimumTrackColor="{StaticResource AccentColor}" MaximumTrackColor="{StaticResource ButtonColor}" ThumbColor="{StaticResource AccentColor}"/>
-
-                            <Grid ColumnDefinitions="*,*,*,*" ColumnSpacing="8">
-                                <Button Text="0" CommandParameter="0" Clicked="Preset_Clicked"/>
-                                <Button Grid.Column="1" Text="1" CommandParameter="1" Clicked="Preset_Clicked"/>
-                                <Button Grid.Column="2" Text="3" CommandParameter="3" Clicked="Preset_Clicked"/>
-                                <Button Grid.Column="3" Text="5" CommandParameter="5" Clicked="Preset_Clicked"/>
-                            </Grid>
+                            <Slider x:Name="VolumeSlider" Minimum="0" Maximum="100" Value="3" ValueChanged="VolumeSlider_Changed" MinimumTrackColor="{StaticResource AccentColor}" MaximumTrackColor="{StaticResource ButtonColor}" ThumbColor="{StaticResource AccentColor}"/> 
 
                             <Button Text="Apply volume" Clicked="ApplyVolume_Clicked" BackgroundColor="{StaticResource AccentColor}" TextColor="{StaticResource BackgroundColor}"/>
                         </VerticalStackLayout>
                     </Border>
 
                     <!-- Channel controls -->
-                    <Border BackgroundColor="{StaticResource SurfaceColor}" Stroke="{StaticResource BorderColor}" StrokeShape="RoundRectangle 16" Padding="16">
+                    <Border BackgroundColor="{StaticResource SurfaceColor}" Stroke="{StaticResource BorderColor}" StrokeShape="RoundRectangle 22" Padding="15">
                         <VerticalStackLayout Spacing="12">
                             <Label Text="CHANNEL CONTROLS" FontSize="12" TextColor="{StaticResource MutedColor}"/>
 
@@ -113,7 +106,7 @@
                     </Border>
 
                     <!-- Numeric keypad -->
-                    <Border BackgroundColor="{StaticResource SurfaceColor}" Stroke="{StaticResource BorderColor}" StrokeShape="RoundRectangle 16" Padding="16">
+                    <Border BackgroundColor="{StaticResource SurfaceColor}" Stroke="{StaticResource BorderColor}" StrokeShape="RoundRectangle 22" Padding="15">
                         <VerticalStackLayout Spacing="12">
                             <Label Text="CHANNEL KEYPAD" FontSize="12" TextColor="{StaticResource MutedColor}"/>
 
@@ -138,7 +131,6 @@
             </VerticalStackLayout>
         </ScrollView>
 
-        <Button Grid.Row="2" x:Name="MoreButton" Text="More controls  ⌄" Clicked="More_Clicked" BackgroundColor="Transparent" TextColor="{StaticResource AccentColor}" FontSize="13" MinimumHeightRequest="38" HeightRequest="38"/>
     </Grid>
 
 </ContentPage>

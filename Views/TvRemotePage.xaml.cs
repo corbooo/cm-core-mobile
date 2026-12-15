@@ -8,32 +8,11 @@ public partial class TvRemotePage : ContentPage
     private readonly SamsungTvService _tvService;
 
     private bool _busy;
-    private bool _expanded;
 
     public TvRemotePage(SamsungTvService tvService)
     {
         InitializeComponent();
         _tvService = tvService;
-    }
-
-    private void RemoteScroll_SizeChanged(object? sender, EventArgs e)
-    {
-        if (CompactControls == null || RemoteScroll.Height <= 0) return;
-
-        CompactControls.HeightRequest = Math.Max(500, RemoteScroll.Height);
-    }
-
-    private async void More_Clicked(object? sender, EventArgs e)
-    {
-        if (_busy) return;
-
-        _expanded = !_expanded;
-
-        ExtraControls.IsVisible = _expanded;
-        MoreButton.Text = _expanded ? "Fewer controls  ⌃" : "More controls  ⌄";
-
-        if (_expanded) { await RemoteScroll.ScrollToAsync( ExtraControls, ScrollToPosition.Start, true); }
-        else {  await RemoteScroll.ScrollToAsync(0, 0, true); }
     }
 
     protected override bool OnBackButtonPressed() { return _busy || base.OnBackButtonPressed(); }
@@ -73,19 +52,8 @@ public partial class TvRemotePage : ContentPage
     }
     private async void VolumeDown_Clicked(object? sender, EventArgs e) { await ChangeVolumeAsync(-1, true); }
     private async void VolumeUp_Clicked(object? sender, EventArgs e) { await ChangeVolumeAsync(1, true); }
-    private async void ApplyVolume_Clicked(object? sender, EventArgs e)
-    {
-        await ChangeVolumeAsync( (int)Math.Round(VolumeSlider.Value), false);
-    }
-    private void Preset_Clicked(object? sender, EventArgs e)
-    {
-        if (sender is Button button && int.TryParse(button.CommandParameter?.ToString(), out int value)) { VolumeSlider.Value = value; }
-    }
-
-    private void VolumeSlider_Changed(object? sender, ValueChangedEventArgs e)
-    {
-        if (TargetVolumeText != null) { TargetVolumeText.Text = $"Selected: {(int)Math.Round(e.NewValue)}"; }
-    }
+    private async void ApplyVolume_Clicked(object? sender, EventArgs e) { await ChangeVolumeAsync( (int)Math.Round(VolumeSlider.Value), false); }
+    private void VolumeSlider_Changed(object? sender, ValueChangedEventArgs e) { if (TargetVolumeText != null) { TargetVolumeText.Text = $"Selected: {(int)Math.Round(e.NewValue)}"; } }
 
     private Task ChangeVolumeAsync(int value, bool relative)
     {
@@ -124,7 +92,6 @@ public partial class TvRemotePage : ContentPage
         _busy = true;
 
         RemoteControls.IsEnabled = false;
-        MoreButton.IsEnabled = false;
 
         FeedbackText.Text = "Working...";
         FeedbackText.TextColor = Color.FromArgb("#98A3AD");
@@ -136,7 +103,7 @@ public partial class TvRemotePage : ContentPage
         }
         catch (Exception ex)
         {
-            FeedbackText.Text = ex is OperationCanceledException ? "Connection timed out. Check your Wi-Fi." : ex.Message;
+            FeedbackText.Text = UserFeedback.Message(ex);
             FeedbackText.TextColor = Color.FromArgb("#FF6347");
         }
         finally
@@ -144,7 +111,6 @@ public partial class TvRemotePage : ContentPage
             _busy = false;
 
             RemoteControls.IsEnabled = true;
-            MoreButton.IsEnabled = true;
         }
     }
 }

@@ -1,4 +1,4 @@
-﻿using CMCore.Mobile.Services;
+using CMCore.Mobile.Services;
 
 namespace CMCore.Mobile;
 
@@ -47,6 +47,8 @@ public partial class MainPage : ContentPage
         label.Text = reachable ? "● Available" : "● Unavailable";
         label.TextColor = Color.FromArgb(reachable ? "#90EE90" : "#FF6347");
     }
+
+    private async void Settings_Clicked(object? sender, EventArgs e) { await Navigation.PushAsync(new Views.SettingsPage()); }
 
     private async void Windows_Clicked(object? sender, EventArgs e) { await Navigation.PushAsync(new Views.WindowsPage()); }
     private async void OpenBench_Clicked(object? sender, EventArgs e) { await Navigation.PushAsync(new Views.OpenBenchPage()); }

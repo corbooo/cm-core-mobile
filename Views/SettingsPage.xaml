@@ -1,0 +1,33 @@
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="CMCore.Mobile.Views.SettingsPage"
+             Shell.NavBarIsVisible="False"
+             SafeAreaEdges="Container"
+             BackgroundColor="{StaticResource BackgroundColor}">
+    <ScrollView>
+        <VerticalStackLayout Padding="18,12,18,24" Spacing="14">
+            <HorizontalStackLayout Spacing="12">
+                <Button Text="‹" WidthRequest="48" FontSize="24" Clicked="Back_Clicked"/>
+                <Label Text="Settings" FontSize="25" FontAttributes="Bold" TextColor="{StaticResource TextColor}" VerticalOptions="Center"/>
+            </HorizontalStackLayout>
+            <Border BackgroundColor="{StaticResource SurfaceColor}" Stroke="{StaticResource BorderColor}" StrokeShape="RoundRectangle 22" Padding="18">
+                <VerticalStackLayout Spacing="12">
+                    <Label Text="This phone" FontSize="21" FontAttributes="Bold" TextColor="{StaticResource TextColor}"/>
+                    <Label Text="Each installation has its own SSH identity. Authorize its public key once on Windows and OpenBench. The private key stays in secure storage." FontSize="14" TextColor="{StaticResource MutedColor}"/>
+                    <Button x:Name="ShareKeyButton" Text="Share SSH public key" Style="{StaticResource PrimaryButtonStyle}" Clicked="ShareKey_Clicked"/>
+                    <Label x:Name="FeedbackText" Text="No key is shared until you request it." FontSize="12" TextColor="{StaticResource MutedColor}"/>
+                </VerticalStackLayout>
+            </Border>
+            <Border BackgroundColor="{StaticResource SurfaceColor}" Stroke="{StaticResource BorderColor}" StrokeShape="RoundRectangle 22" Padding="18">
+                <VerticalStackLayout Spacing="9">
+                    <Label Text="Connections" FontSize="20" FontAttributes="Bold" TextColor="{StaticResource TextColor}"/>
+                    <Label Text="Windows · SSH public key" TextColor="{StaticResource WindowsTint}"/>
+                    <Label Text="OpenBench · SSH public key" TextColor="{StaticResource LinuxTint}"/>
+                    <Label Text="Samsung TV · Approve pairing on TV" TextColor="{StaticResource TvTint}"/>
+                    <Label Text="Devices are discovered on demand. No background scanning." FontSize="13" TextColor="{StaticResource MutedColor}"/>
+                </VerticalStackLayout>
+            </Border>
+            <Label x:Name="VersionText" FontSize="12" TextColor="{StaticResource MutedColor}" HorizontalTextAlignment="Center"/>
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>

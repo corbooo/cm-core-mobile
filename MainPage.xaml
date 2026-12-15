@@ -1,51 +1,82 @@
-﻿<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              x:Class="CMCore.Mobile.MainPage"
              Shell.NavBarIsVisible="False"
+             SafeAreaEdges="Container"
              BackgroundColor="{StaticResource BackgroundColor}">
-    <VerticalStackLayout Padding="24" Spacing="20">
-        <HorizontalStackLayout Spacing="2">
-            <Image Source="cmlogo.png" WidthRequest="48" HeightRequest="36" Aspect="AspectFit"/>
-            <Label Text="Core" FontSize="28" FontAttributes="Bold" TextColor="{StaticResource AccentColor}" VerticalOptions="Center"/>
-        </HorizontalStackLayout>
-
-        <Label Text="Your workstation" FontSize="26" FontAttributes="Bold" TextColor="{StaticResource TextColor}"/>
-
-        <Label Text="Manage your connected devices." FontSize="14" TextColor="{StaticResource MutedColor}"/>
-
-        <!-- Personal PC -->
-        <Border BackgroundColor="{StaticResource SurfaceColor}" Stroke="{StaticResource BorderColor}" StrokeShape="RoundRectangle 16" Padding="18">
-            <VerticalStackLayout Spacing="6">
-                <Label Text="Windows" FontSize="20" TextColor="{StaticResource TextColor}"/>
-                <Label Text="Primary workstation" TextColor="{StaticResource MutedColor}"/>
-                <Label x:Name="WindowsStatus" Text="Not checked" FontSize="12" TextColor="{StaticResource MutedColor}"/>
-
-                <Button Text="Open controls ›" Clicked="Windows_Clicked"/>
-            </VerticalStackLayout>
-        </Border>
-
-        <!-- OpenBench -->
-        <Border BackgroundColor="{StaticResource SurfaceColor}" Stroke="{StaticResource BorderColor}" StrokeShape="RoundRectangle 16" Padding="18">
-            <VerticalStackLayout Spacing="6">
-                <Label Text="OpenBench" FontSize="20" TextColor="{StaticResource TextColor}"/>
-                <Label Text="Ubuntu Linux" TextColor="{StaticResource MutedColor}"/>
-                <Label x:Name="OpenBenchStatus" Text="Not checked" FontSize="12" TextColor="{StaticResource MutedColor}"/>
-
-                <Button Text="Open controls ›" Clicked="OpenBench_Clicked"/>
-            </VerticalStackLayout>
-        </Border>
-
-        <!-- Samsung TV -->
-        <Border BackgroundColor="{StaticResource SurfaceColor}" Stroke="{StaticResource BorderColor}" StrokeShape="RoundRectangle 16" Padding="18">
-            <VerticalStackLayout Spacing="6">
-                <Label Text="Samsung TV" FontSize="20" TextColor="{StaticResource TextColor}"/>
-                <Label Text="Entertainment" TextColor="{StaticResource MutedColor}"/>
-                <Label x:Name="TvStatus" Text="Not checked" FontSize="12" TextColor="{StaticResource MutedColor}"/>
-
-                <Button Text="Open remote ›" Clicked="OpenTvRemote_Clicked"/>
-            </VerticalStackLayout>
-        </Border>
-
-        <Button x:Name="RefreshButton" Text="Refresh devices" Clicked="Refresh_Clicked" BackgroundColor="{StaticResource ButtonColor}" TextColor="{StaticResource TextColor}" CornerRadius="12"/>
-    </VerticalStackLayout>
+    <ScrollView VerticalScrollBarVisibility="Never">
+        <VerticalStackLayout Padding="20,16,20,24" Spacing="14">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                <HorizontalStackLayout Spacing="3">
+                    <Image Source="cmlogo.png" WidthRequest="44" HeightRequest="36" Aspect="AspectFit"/>
+                    <Label Text="Core" FontSize="27" FontAttributes="Bold" TextColor="{StaticResource AccentColor}" VerticalOptions="Center"/>
+                </HorizontalStackLayout>
+                <Button Grid.Column="1" Text="Settings" Clicked="Settings_Clicked" FontSize="13" Padding="14,0"/>
+            </Grid>
+            <Border Stroke="#275052" StrokeShape="RoundRectangle 24" Padding="20">
+                <Border.Background>
+                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                        <GradientStop Color="#183D40" Offset="0"/>
+                        <GradientStop Color="#182326" Offset="0.75"/>
+                        <GradientStop Color="#1A1F23" Offset="1"/>
+                    </LinearGradientBrush>
+                </Border.Background>
+                <VerticalStackLayout Spacing="6">
+                    <Label Text="YOUR WORKSPACE" FontSize="11" CharacterSpacing="2" FontAttributes="Bold" TextColor="{StaticResource AccentColor}"/>
+                    <Label Text="Control central." FontSize="32" FontAttributes="Bold" TextColor="{StaticResource TextColor}"/>
+                    <Label Text="Three devices. One place." FontSize="14" TextColor="{StaticResource MutedColor}"/>
+                </VerticalStackLayout>
+            </Border>
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                <Label Text="Your devices" FontSize="19" FontAttributes="Bold" TextColor="{StaticResource TextColor}" VerticalOptions="Center"/>
+                <Button Grid.Column="1" x:Name="RefreshButton" Text="↻ Refresh" Clicked="Refresh_Clicked" FontSize="13" TextColor="{StaticResource AccentColor}" Padding="12,0"/>
+            </Grid>
+            <Border BackgroundColor="{StaticResource SurfaceColor}" Stroke="{StaticResource BorderColor}" StrokeShape="RoundRectangle 22" Padding="15">
+                <VerticalStackLayout Spacing="10">
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="13">
+                        <Border WidthRequest="54" HeightRequest="54" BackgroundColor="#203341" StrokeThickness="0" StrokeShape="RoundRectangle 17" Padding="14" VerticalOptions="Center">
+                            <Path Data="M 2,3 L 22,3 L 22,17 L 2,17 Z M 12,17 L 12,21 M 7,21 L 17,21" Stroke="{StaticResource WindowsTint}" StrokeThickness="1.8" StrokeLineCap="Round" StrokeLineJoin="Round" Aspect="Uniform"/>
+                        </Border>
+                        <VerticalStackLayout Grid.Column="1" Spacing="2" VerticalOptions="Center">
+                            <Label Text="Windows" FontSize="20" FontAttributes="Bold" TextColor="{StaticResource TextColor}"/>
+                            <Label Text="Primary workstation" FontSize="12" TextColor="{StaticResource MutedColor}"/>
+                            <Label x:Name="WindowsStatus" Text="Not checked" FontSize="12" TextColor="{StaticResource MutedColor}"/>
+                        </VerticalStackLayout>
+                    </Grid>
+                    <Button Text="Open controls   ›" Clicked="Windows_Clicked" BackgroundColor="#203341" TextColor="{StaticResource WindowsTint}" FontAttributes="Bold"/>
+                </VerticalStackLayout>
+            </Border>
+            <Border BackgroundColor="{StaticResource SurfaceColor}" Stroke="{StaticResource BorderColor}" StrokeShape="RoundRectangle 22" Padding="15">
+                <VerticalStackLayout Spacing="10">
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="13">
+                        <Border WidthRequest="54" HeightRequest="54" BackgroundColor="#392E26" StrokeThickness="0" StrokeShape="RoundRectangle 17" Padding="14" VerticalOptions="Center">
+                            <Path Data="M 3,3 L 21,3 L 21,21 L 3,21 Z M 3,9 L 21,9 M 3,15 L 21,15 M 6,6 L 8,6 M 6,12 L 8,12 M 6,18 L 8,18" Stroke="{StaticResource LinuxTint}" StrokeThickness="1.8" StrokeLineCap="Round" StrokeLineJoin="Round" Aspect="Uniform"/>
+                        </Border>
+                        <VerticalStackLayout Grid.Column="1" Spacing="2" VerticalOptions="Center">
+                            <Label Text="OpenBench" FontSize="20" FontAttributes="Bold" TextColor="{StaticResource TextColor}"/>
+                            <Label Text="Ubuntu · Media &amp; tools" FontSize="12" TextColor="{StaticResource MutedColor}"/>
+                            <Label x:Name="OpenBenchStatus" Text="Not checked" FontSize="12" TextColor="{StaticResource MutedColor}"/>
+                        </VerticalStackLayout>
+                    </Grid>
+                    <Button Text="Open controls   ›" Clicked="OpenBench_Clicked" BackgroundColor="#392E26" TextColor="{StaticResource LinuxTint}" FontAttributes="Bold"/>
+                </VerticalStackLayout>
+            </Border>
+            <Border BackgroundColor="{StaticResource SurfaceColor}" Stroke="{StaticResource BorderColor}" StrokeShape="RoundRectangle 22" Padding="15">
+                <VerticalStackLayout Spacing="10">
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="13">
+                        <Border WidthRequest="54" HeightRequest="54" BackgroundColor="#302D42" StrokeThickness="0" StrokeShape="RoundRectangle 17" Padding="14" VerticalOptions="Center">
+                            <Path Data="M 2,5 L 22,5 L 22,19 L 2,19 Z M 8,22 L 16,22 M 12,19 L 12,22" Stroke="{StaticResource TvTint}" StrokeThickness="1.8" StrokeLineCap="Round" StrokeLineJoin="Round" Aspect="Uniform"/>
+                        </Border>
+                        <VerticalStackLayout Grid.Column="1" Spacing="2" VerticalOptions="Center">
+                            <Label Text="Samsung TV" FontSize="20" FontAttributes="Bold" TextColor="{StaticResource TextColor}"/>
+                            <Label Text="Entertainment" FontSize="12" TextColor="{StaticResource MutedColor}"/>
+                            <Label x:Name="TvStatus" Text="Not checked" FontSize="12" TextColor="{StaticResource MutedColor}"/>
+                        </VerticalStackLayout>
+                    </Grid>
+                    <Button Text="Open remote   ›" Clicked="OpenTvRemote_Clicked" BackgroundColor="#302D42" TextColor="{StaticResource TvTint}" FontAttributes="Bold"/>
+                </VerticalStackLayout>
+            </Border>
+            <Label Text="Local network · On-demand connections" FontSize="11" TextColor="{StaticResource MutedColor}" HorizontalTextAlignment="Center"/>
+        </VerticalStackLayout>
+    </ScrollView>
 </ContentPage>

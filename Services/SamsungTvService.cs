@@ -190,7 +190,7 @@ public class SamsungTvService
 
             if (desired == current) return (current, false);
 
-            if (desired > SafeVolumeLimit && desired > current)
+            if (!relative && desired > SafeVolumeLimit && desired > current)
             {
                 if (!await confirm(current, desired))
                     return (current, true);

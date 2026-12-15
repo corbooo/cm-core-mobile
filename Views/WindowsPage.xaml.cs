@@ -16,12 +16,6 @@ public partial class WindowsPage : ContentPage
     private async void Back_Clicked(object? sender, EventArgs e) { if (!_busy) await Navigation.PopAsync(); }
     protected override bool OnBackButtonPressed() { return _busy || base.OnBackButtonPressed(); }
 
-    private void More_Clicked(object? sender, EventArgs e)
-    {
-        ExtraControls.IsVisible = !ExtraControls.IsVisible;
-        MoreButton.Text = ExtraControls.IsVisible ? "Fewer controls  ⌃" : "More controls  ⌄";
-    }
-
     private async void Refresh_Clicked(object? sender, EventArgs e)
     {
         await RunAsync(async () =>
@@ -66,7 +60,20 @@ public partial class WindowsPage : ContentPage
 
             SetStatus("Power state unknown", "#98A3AD");
 
-            await _service.SleepAsync();
+            try
+            {
+                await _service.SleepAsync();
+            }
+            catch (Renci.SshNet.Common.SshOperationTimeoutException)
+            {
+                SetStatus("Sleep not confirmed", "#98A3AD");
+                throw new InvalidOperationException("Sleep may have started. Refresh or use Wake.");
+            }
+            catch (Renci.SshNet.Common.SshConnectionException)
+            {
+                SetStatus("Sleep not confirmed", "#98A3AD");
+                throw new InvalidOperationException("Connection lost. Sleep not confirmed; refresh or use Wake.");
+            }
 
             SetStatus("Sleep requested", "#98A3AD");
 
@@ -86,7 +93,6 @@ public partial class WindowsPage : ContentPage
 
         _busy = true;
         Controls.IsEnabled = false;
-        MoreButton.IsEnabled = false;
 
         FeedbackText.Text = "Working...";
         FeedbackText.TextColor = Color.FromArgb("#98A3AD");
@@ -98,14 +104,13 @@ public partial class WindowsPage : ContentPage
         }
         catch (Exception ex)
         {
-            FeedbackText.Text = ex.Message;
+            FeedbackText.Text = UserFeedback.Message(ex);
             FeedbackText.TextColor = Color.FromArgb("#FF6347");
         }
         finally
         {
             _busy = false;
             Controls.IsEnabled = true;
-            MoreButton.IsEnabled = true;
         }
     }
 
