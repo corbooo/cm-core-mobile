@@ -6,7 +6,12 @@ namespace CMCore.Mobile.Views;
 
 public partial class CommandConsolePage : ContentPage
 {
-    private readonly SshService _sshService = new();
+    private readonly SshService _sshService;
+
+    private readonly string _deviceName;
+    private readonly string _username;
+    private readonly string _host;
+    private readonly bool _isWindows;
     private readonly List<string> _history = new();
 
     private int _historyIndex;
@@ -16,14 +21,27 @@ public partial class CommandConsolePage : ContentPage
     private const int MaxOutputLength = 60000;
     private const int MaxHistory = 50;
 
-    public CommandConsolePage()
+    public CommandConsolePage(bool isWindows = false)
     {
+        _isWindows = isWindows;
+
+        _deviceName = isWindows ? "Windows" : "OpenBench";
+
+        _username = isWindows ? DeviceSettings.WindowsUser : DeviceSettings.OpenBenchUser;
+
+        _host = isWindows ? DeviceSettings.WindowsHost : DeviceSettings.OpenBenchHost;
+
+        _sshService = new SshService(_host, _username, isWindows ? DeviceSettings.WindowsFingerprint : DeviceSettings.OpenBenchFingerprint);
+
         InitializeComponent();
+
+        DeviceNameText.Text = _deviceName;
+        PromptText.Text = isWindows ? ">" : "$";
+
         ResetOutput();
     }
 
-    private void ResetOutput() { OutputText.Text ="CM Core SSH Console\n" + $"{DeviceSettings.OpenBenchUser}@{DeviceSettings.OpenBenchHost}\n" + "Independent command execution.\n\n"; }
-
+    private void ResetOutput() { OutputText.Text = $"CM Core SSH Console — {_deviceName}\n" + $"{_username}@{_host}\n" + "Independent command execution.\n\n"; }
     private async void Run_Clicked(object? sender, EventArgs e)
     {
         if (_busy) return;
@@ -50,7 +68,9 @@ public partial class CommandConsolePage : ContentPage
         CommandInput.Text = "";
 
         SetBusy(true);
-        AppendOutput($"{DeviceSettings.OpenBenchUser}@openbench:~$ {command}\n");
+
+        string prompt = _isWindows ? $"{_username}@windows>" : $"{_username}@openbench:~$";
+        AppendOutput($"{prompt} {command}\n");
 
         try
         {

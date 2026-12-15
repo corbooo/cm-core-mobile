@@ -157,4 +157,17 @@ public partial class WindowsPage : ContentPage
             }
         });
     }
+    private async void Console_Clicked(object? sender, EventArgs e)
+    {
+        await RunAsync(async () =>
+        {
+            bool authenticated = await DeviceAuthenticationService.AuthenticateAsync();
+
+            if (!authenticated) return "Console access cancelled or unavailable.";
+
+            await Navigation.PushModalAsync(new CommandConsolePage(isWindows: true));
+
+            return "Console opened.";
+        });
+    }
 }

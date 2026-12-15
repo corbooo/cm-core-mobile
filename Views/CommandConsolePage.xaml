@@ -12,7 +12,7 @@
 
             <VerticalStackLayout Grid.Column="1" VerticalOptions="Center" Spacing="2">
                 <Label Text="SSH Console" FontSize="20" FontAttributes="Bold" TextColor="{StaticResource TextColor}"/>
-                <Label Text="OpenBench" FontSize="12" TextColor="{StaticResource MutedColor}"/>
+                <Label x:Name="DeviceNameText" Text="OpenBench" FontSize="12" TextColor="{StaticResource MutedColor}"/>
             </VerticalStackLayout>
 
             <Button Grid.Column="2" x:Name="CopyButton" Text="Copy" Clicked="Copy_Clicked"/>
@@ -36,7 +36,7 @@
             </Grid>
 
             <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
-                <Label Text="$" FontFamily="monospace" FontSize="22" TextColor="{StaticResource AccentColor}" VerticalOptions="Center"/>
+                <Label x:Name="PromptText" Text="$" FontFamily="monospace" FontSize="22" TextColor="{StaticResource AccentColor}" VerticalOptions="Center"/>
                 <Entry Grid.Column="1" x:Name="CommandInput" Placeholder="Enter command..." FontFamily="monospace" FontSize="14" BackgroundColor="{StaticResource SurfaceColor}" TextColor="{StaticResource TextColor}" PlaceholderColor="{StaticResource MutedColor}" IsSpellCheckEnabled="False" IsTextPredictionEnabled="False"/>
 
                 <Button Grid.Column="2" x:Name="RunButton" Text="Run" Clicked="Run_Clicked" BackgroundColor="{StaticResource AccentColor}" TextColor="{StaticResource BackgroundColor}"/>

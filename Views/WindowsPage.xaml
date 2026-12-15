@@ -78,6 +78,8 @@
                             </VerticalStackLayout>
 
                             <Label x:Name="HardwareUpdatedText" Text="Not checked" FontSize="11" TextColor="{StaticResource MutedColor}"/>
+
+                            <Button Text="Command console ›" Clicked="Console_Clicked"/>
                         </VerticalStackLayout>
                     </Border>
                 </VerticalStackLayout>
