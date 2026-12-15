@@ -90,7 +90,7 @@ public class SshService
 
             cancellationToken.ThrowIfCancellationRequested();
 
-            await foreach (string address in DeviceDiscoveryService.FindSshHostsAsync(attempted))
+            await foreach (string address in DeviceDiscoveryService.FindSshHostsAsync(attempted, cancellationToken))
             {
                 cancellationToken.ThrowIfCancellationRequested();
 

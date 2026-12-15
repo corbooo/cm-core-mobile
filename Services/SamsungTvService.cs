@@ -69,7 +69,7 @@ public class SamsungTvService
                 if (root.TryGetProperty("data", out var data) && data.TryGetProperty("token", out var newToken))
                 {
                     string? value = newToken.ToString();
-                    if (!string.IsNullOrWhiteSpace(value)) await SecureStorage.Default.SetAsync(TokenKey, value);
+                    if (!string.IsNullOrWhiteSpace(value) && value != token) { await SecureStorage.Default.SetAsync(TokenKey, value); }
                 }
 
                 break;
@@ -179,24 +179,32 @@ public class SamsungTvService
 
     public async Task<(int Volume, bool Cancelled)> ChangeVolumeAsync(int value, bool relative, Func<int, int, Task<bool>> confirm)
     {
+        if (relative && value != -1 && value != 1) throw new ArgumentOutOfRangeException(nameof(value));
+        if (!relative && (value < 0 || value > 100))  throw new ArgumentOutOfRangeException(nameof(value));
+
         await _volumeGate.WaitAsync();
 
         try
         {
             string host = await ResolveTvHostAsync();
 
+            if (!DeviceDiscoveryService.IsOnHomeNetwork() || !await VerifyTvAsync(host)) { throw new InvalidOperationException("TV connection lost. Refresh and try again."); }
+
             int current = await GetVolumeAsync(host);
-            int desired = Math.Clamp(relative ? current + value : value, 0, 100);
+            int desired = relative ? Math.Clamp(current + value, 0, 100) : value;
 
             if (desired == current) return (current, false);
 
             if (!relative && desired > SafeVolumeLimit && desired > current)
             {
-                if (!await confirm(current, desired))
-                    return (current, true);
-            }
+                if (!await confirm(current, desired)) return (await GetVolumeAsync(host), true);
 
-            if (!DeviceDiscoveryService.IsOnHomeNetwork() || !await VerifyTvAsync(host)) { throw new InvalidOperationException("TV connection lost. Refresh and try again."); }
+                if (!DeviceDiscoveryService.IsOnHomeNetwork() || !await VerifyTvAsync(host)) { throw new InvalidOperationException("TV connection lost. Refresh and try again."); }
+
+                current = await GetVolumeAsync(host);
+
+                if (desired == current) return (current, false);
+            }
 
             await SetVolumeAsync(host, desired);
 
