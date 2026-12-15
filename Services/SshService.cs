@@ -18,6 +18,17 @@ public class SshService
 {
     private const string KeyName = "cm_core_ssh_private_key";
 
+    private readonly string _host;
+    private readonly string _username;
+    private readonly string _fingerprint;
+
+    public SshService(string host = DeviceSettings.OpenBenchHost, string username = DeviceSettings.OpenBenchUser, string fingerprint = DeviceSettings.OpenBenchFingerprint)
+    {
+        _host = host;
+        _username = username;
+        _fingerprint = fingerprint;
+    }
+
     public async Task<string> GetPublicKeyAsync()
     {
         string? pem = await SecureStorage.Default.GetAsync(KeyName);
@@ -61,7 +72,7 @@ public class SshService
         {
             using var stream = new MemoryStream(Encoding.UTF8.GetBytes(pem));
             using var key = new PrivateKeyFile(stream);
-            using var client = new SshClient(DeviceSettings.OpenBenchHost, DeviceSettings.OpenBenchUser, key);
+            using var client = new SshClient(_host, _username, key);
 
             client.ConnectionInfo.Timeout = TimeSpan.FromSeconds(5);
 
@@ -72,7 +83,7 @@ public class SshService
 
             client.HostKeyReceived += (_, e) =>
             {
-                e.CanTrust = string.Equals($"SHA256:{e.FingerPrintSHA256}", DeviceSettings.OpenBenchFingerprint, StringComparison.Ordinal);
+                e.CanTrust = string.Equals($"SHA256:{e.FingerPrintSHA256}", _fingerprint, StringComparison.Ordinal);
             };
 
             client.Connect();

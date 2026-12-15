@@ -18,6 +18,9 @@
             <VerticalStackLayout Spacing="6">
                 <Label Text="Windows" FontSize="20" TextColor="{StaticResource TextColor}"/>
                 <Label Text="Primary workstation" TextColor="{StaticResource MutedColor}"/>
+                <Label x:Name="WindowsStatus" Text="Not checked" FontSize="12" TextColor="{StaticResource MutedColor}"/>
+
+                <Button Text="Open controls ›" Clicked="Windows_Clicked"/>
             </VerticalStackLayout>
         </Border>
 

@@ -2,6 +2,10 @@ namespace CMCore.Mobile.Models;
 
 public static class DeviceSettings
 {
+    public const string WindowsHost = "10.0.13.221";
+    public const string WindowsUser = "cmcore";
+    public const string WindowsMacAddress = "BC:E9:2F:9B:66:C9";
+    public const string WindowsFingerprint = "SHA256:OsSMI2erqaneA9VH4u/uSDVgqDE1TSORwDumqc5x2zI";
 
     public const string BroadcastAddress = "10.0.13.255";
 

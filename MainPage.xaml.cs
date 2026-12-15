@@ -1,5 +1,7 @@
 ﻿using CMCore.Mobile.Services;
 
+using CMCore.Mobile.Models;
+
 namespace CMCore.Mobile;
 
 public partial class MainPage : ContentPage
@@ -12,25 +14,29 @@ public partial class MainPage : ContentPage
         InitializeComponent();
     }
 
-    private async void Refresh_Clicked(object? sender, EventArgs e)
+
+private async void Refresh_Clicked(object? sender, EventArgs e)
+{
+    RefreshButton.IsEnabled = false;
+
+    WindowsStatus.Text = "Checking...";
+    OpenBenchStatus.Text = "Checking...";
+    TvStatus.Text = "Checking...";
+
+    try
     {
-        RefreshButton.IsEnabled = false;
+        var windows = _networkService.IsReachableAsync(DeviceSettings.WindowsHost, 22);
+        var linux = _networkService.IsReachableAsync(DeviceSettings.OpenBenchHost, 22);
+        var tv = _networkService.IsReachableAsync(DeviceSettings.TvHost, 8002);
 
-        OpenBenchStatus.Text = "Checking...";
-        TvStatus.Text = "Checking...";
+        await Task.WhenAll(windows, linux, tv);
 
-        try
-        {
-            var linux = _networkService.IsReachableAsync("10.0.13.220", 22);
-            var tv = _networkService.IsReachableAsync("10.0.13.219", 8002);
-
-            await Task.WhenAll(linux, tv);
-
-            SetStatus(OpenBenchStatus, await linux);
-            SetStatus(TvStatus, await tv);
-        }
-        finally { RefreshButton.IsEnabled = true; }
+        SetStatus(WindowsStatus, await windows);
+        SetStatus(OpenBenchStatus, await linux);
+        SetStatus(TvStatus, await tv);
     }
+    finally { RefreshButton.IsEnabled = true; }
+}
 
     private void SetStatus(Label label, bool reachable)
     {
@@ -38,6 +44,7 @@ public partial class MainPage : ContentPage
         label.TextColor = Color.FromArgb(reachable ? "#90EE90" : "#FF6347");
     }
 
-    private async void OpenTvRemote_Clicked(object? sender, EventArgs e) { await Navigation.PushAsync(new Views.TvRemotePage(_tvService)); }
+    private async void Windows_Clicked(object? sender, EventArgs e) { await Navigation.PushAsync(new Views.WindowsPage()); }
     private async void OpenBench_Clicked(object? sender, EventArgs e) { await Navigation.PushAsync(new Views.OpenBenchPage()); }
+    private async void OpenTvRemote_Clicked(object? sender, EventArgs e) { await Navigation.PushAsync(new Views.TvRemotePage(_tvService)); }
 }
