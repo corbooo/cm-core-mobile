@@ -1,0 +1,162 @@
+
+using CMCore.Mobile.Models;
+using CMCore.Mobile.Services;
+
+namespace CMCore.Mobile.Views;
+
+public partial class CommandConsolePage : ContentPage
+{
+    private readonly SshService _sshService = new();
+    private readonly List<string> _history = new();
+
+    private int _historyIndex;
+    private string _draft = "";
+    private bool _busy;
+
+    private const int MaxOutputLength = 60000;
+    private const int MaxHistory = 50;
+
+    public CommandConsolePage()
+    {
+        InitializeComponent();
+        ResetOutput();
+    }
+
+    private void ResetOutput() { OutputText.Text ="CM Core SSH Console\n" + $"{DeviceSettings.OpenBenchUser}@{DeviceSettings.OpenBenchHost}\n" + "Independent command execution.\n\n"; }
+
+    private async void Run_Clicked(object? sender, EventArgs e)
+    {
+        if (_busy) return;
+
+        string command = CommandInput.Text?.Trim() ?? "";
+
+        if (string.IsNullOrWhiteSpace(command)) return;
+
+        if (command == "clear")
+        {
+            ResetOutput();
+            CommandInput.Text = "";
+            return;
+        }
+
+        if (command == "exit")
+        {
+            await Navigation.PopModalAsync();
+            return;
+        }
+
+        AddHistory(command);
+
+        CommandInput.Text = "";
+
+        SetBusy(true);
+        AppendOutput($"{DeviceSettings.OpenBenchUser}@openbench:~$ {command}\n");
+
+        try
+        {
+            var result = await _sshService.ExecuteCommandAsync(command, TimeSpan.FromSeconds(30));
+
+            if (!string.IsNullOrEmpty(result.Output)) AppendOutput(result.Output.TrimEnd('\r', '\n') + "\n");
+            if (!string.IsNullOrEmpty(result.Error)) AppendOutput("[stderr]\n" + result.Error.TrimEnd('\r', '\n') + "\n");
+
+            string exitCode = result.ExitCode?.ToString() ?? "Unknown";
+
+            AppendOutput($"[Exit: {exitCode} | {result.Duration.TotalSeconds:F2}s]\n\n");
+
+            StatusText.Text = result.ExitCode == 0 ? "Completed" : $"Exit: {exitCode}";
+            StatusText.TextColor = Color.FromArgb(result.ExitCode == 0 ? "#90EE90" : "#FF6347");
+        }
+        catch (Exception ex)
+        {
+            AppendOutput($"[Error] {ex.Message}\n\n");
+
+            StatusText.Text = "Execution not confirmed";
+            StatusText.TextColor = Color.FromArgb("#FF6347");
+        }
+        finally
+        {
+            SetBusy(false);
+
+            await OutputScroll.ScrollToAsync( OutputText, ScrollToPosition.End, false);
+        }
+    }
+
+    private void AppendOutput(string text)
+    {
+        string output = OutputText.Text + text;
+
+        if (output.Length > MaxOutputLength) { output = "[Older output truncated]\n" + output[^MaxOutputLength..]; }
+
+        OutputText.Text = output;
+    }
+
+    private void AddHistory(string command)
+    {
+        if (_history.Count == 0 || _history[^1] != command)  _history.Add(command);
+        if (_history.Count > MaxHistory) _history.RemoveAt(0);
+
+        _historyIndex = _history.Count;
+        _draft = "";
+    }
+
+    private void Previous_Clicked(object? sender, EventArgs e)
+    {
+        if (_busy || _historyIndex <= 0) return;
+
+        if (_historyIndex == _history.Count) _draft = CommandInput.Text ?? "";
+
+        _historyIndex--;
+
+        CommandInput.Text = _history[_historyIndex];
+        CommandInput.CursorPosition = CommandInput.Text.Length;
+    }
+
+    private void Next_Clicked(object? sender, EventArgs e)
+    {
+        if (_busy || _historyIndex >= _history.Count) return;
+
+        _historyIndex++;
+
+        CommandInput.Text = _historyIndex == _history.Count ? _draft : _history[_historyIndex];
+        CommandInput.CursorPosition = CommandInput.Text.Length;
+    }
+
+    private void Clear_Clicked(object? sender, EventArgs e) { if (!_busy) ResetOutput(); }
+
+    private async void Copy_Clicked(object? sender, EventArgs e)
+    {
+        try
+        {
+            await Clipboard.Default.SetTextAsync(OutputText.Text);
+            StatusText.Text = "Copied";
+        }
+        catch { StatusText.Text = "Copy failed"; }
+    }
+
+    private void OutputText_HandlerChanged(object? sender, EventArgs e)
+    {
+#if ANDROID
+        if (OutputText.Handler?.PlatformView is Android.Widget.TextView view) view.SetTextIsSelectable(true);
+#endif
+    }
+
+    private void SetBusy(bool busy)
+    {
+        _busy = busy;
+
+        RunButton.IsEnabled = !busy;
+        CommandInput.IsEnabled = !busy;
+        PreviousButton.IsEnabled = !busy;
+        NextButton.IsEnabled = !busy;
+        ClearButton.IsEnabled = !busy;
+
+        if (busy)
+        {
+            StatusText.Text = "Executing...";
+            StatusText.TextColor = Color.FromArgb("#98A3AD");
+        }
+    }
+
+    private async void Close_Clicked(object? sender, EventArgs e) { if (!_busy) await Navigation.PopModalAsync(); }
+    protected override bool OnBackButtonPressed() { return _busy || base.OnBackButtonPressed(); }
+}

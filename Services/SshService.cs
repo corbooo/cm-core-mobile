@@ -1,4 +1,5 @@
 using System.Buffers.Binary;
+using System.Diagnostics;
 using System.Security.Cryptography;
 using System.Text;
 using Renci.SshNet;
@@ -6,6 +7,12 @@ using Renci.SshNet;
 using CMCore.Mobile.Models;
 
 namespace CMCore.Mobile.Services;
+
+public record CommandResult(
+    string Output,
+    string Error,
+    int? ExitCode,
+    TimeSpan Duration);
 
 public class SshService
 {
@@ -37,6 +44,15 @@ public class SshService
 
     public async Task<string> ExecuteAsync(string command)
     {
+        var result = await ExecuteCommandAsync(command, TimeSpan.FromSeconds(10));
+
+        if (result.ExitCode != 0) { throw new Exception(string.IsNullOrWhiteSpace(result.Error) ? "SSH command did not complete successfully." : result.Error.Trim()); }
+
+        return result.Output.Trim();
+    }
+
+    public async Task<CommandResult> ExecuteCommandAsync(string command, TimeSpan timeout)
+    {
         string? pem = await SecureStorage.Default.GetAsync(KeyName);
 
         if (string.IsNullOrWhiteSpace(pem)) throw new InvalidOperationException("Set up your SSH key first.");
@@ -54,19 +70,27 @@ public class SshService
                 if (algorithm != "ssh-ed25519") client.ConnectionInfo.HostKeyAlgorithms.Remove(algorithm);
             }
 
-            client.HostKeyReceived += (_, e) => { e.CanTrust = string.Equals($"SHA256:{e.FingerPrintSHA256}", DeviceSettings.OpenBenchFingerprint, StringComparison.Ordinal); };
+            client.HostKeyReceived += (_, e) =>
+            {
+                e.CanTrust = string.Equals($"SHA256:{e.FingerPrintSHA256}", DeviceSettings.OpenBenchFingerprint, StringComparison.Ordinal);
+            };
+
             client.Connect();
 
             using var sshCommand = client.CreateCommand(command);
-            sshCommand.CommandTimeout = TimeSpan.FromSeconds(10);
+            sshCommand.CommandTimeout = timeout;
 
-            string result = sshCommand.Execute();
+            var stopwatch = Stopwatch.StartNew();
 
-            if (sshCommand.ExitStatus != 0) throw new Exception(string.IsNullOrWhiteSpace(sshCommand.Error) ? "SSH command did not complete successfully." : sshCommand.Error.Trim());
+            string output = sshCommand.Execute();
+
+            stopwatch.Stop();
+
+            var result = new CommandResult(output, sshCommand.Error, sshCommand.ExitStatus, stopwatch.Elapsed);
 
             client.Disconnect();
 
-            return result.Trim();
+            return result;
         });
     }
 

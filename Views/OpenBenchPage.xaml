@@ -59,6 +59,55 @@
                     <Button Text="Restart" Clicked="Restart_Clicked"/>
 
                     <Border BackgroundColor="{StaticResource SurfaceColor}" Stroke="{StaticResource BorderColor}" StrokeShape="RoundRectangle 16" Padding="16">
+                        <VerticalStackLayout Spacing="16">
+                            <Grid ColumnDefinitions="*,Auto">
+                                <Label Text="HARDWARE" FontSize="12" TextColor="{StaticResource MutedColor}" VerticalOptions="Center"/>
+                                <Button Grid.Column="1" Text="↻" FontSize="22" WidthRequest="44" Clicked="HardwareRefresh_Clicked"/>
+                            </Grid>
+
+                            <!-- CPU -->
+                            <VerticalStackLayout Spacing="6">
+                                <Grid ColumnDefinitions="*,Auto">
+                                    <Label Text="CPU" TextColor="{StaticResource TextColor}" FontAttributes="Bold"/>
+                                    <Label Grid.Column="1" x:Name="CpuText" Text="—" TextColor="{StaticResource MutedColor}"/>
+                                </Grid>
+                                <ProgressBar x:Name="CpuBar" Progress="0" ProgressColor="{StaticResource AccentColor}"/>
+                            </VerticalStackLayout>
+
+                            <!-- RAM -->
+                            <VerticalStackLayout Spacing="6">
+                                <Grid ColumnDefinitions="*,Auto">
+                                    <Label Text="RAM" TextColor="{StaticResource TextColor}" FontAttributes="Bold"/>
+                                    <Label Grid.Column="1" x:Name="MemoryText" Text="—" TextColor="{StaticResource MutedColor}"/>
+                                </Grid>
+                                <ProgressBar x:Name="MemoryBar" Progress="0" ProgressColor="{StaticResource AccentColor}"/>
+                            </VerticalStackLayout>
+
+                            <!-- GPU -->
+                            <VerticalStackLayout Spacing="6">
+                                <Grid ColumnDefinitions="*,Auto">
+                                    <Label Text="GPU" TextColor="{StaticResource TextColor}" FontAttributes="Bold"/>
+                                    <Label Grid.Column="1" x:Name="GpuText" Text="—" TextColor="{StaticResource MutedColor}"/>
+                                </Grid>
+                                <ProgressBar x:Name="GpuBar" Progress="0" ProgressColor="{StaticResource AccentColor}"/>
+                            </VerticalStackLayout>
+
+                            <!-- Storage -->
+                            <VerticalStackLayout Spacing="6">
+                                <Grid ColumnDefinitions="*,Auto">
+                                    <Label Text="Storage" TextColor="{StaticResource TextColor}" FontAttributes="Bold"/>
+                                    <Label Grid.Column="1" x:Name="StorageText" Text="—" TextColor="{StaticResource MutedColor}"/>
+                                </Grid>
+                                <ProgressBar x:Name="StorageBar" Progress="0" ProgressColor="{StaticResource AccentColor}"/>
+                            </VerticalStackLayout>
+
+                            <Label x:Name="HardwareUpdatedText" Text="Not checked" FontSize="11" TextColor="{StaticResource MutedColor}"/>
+                        </VerticalStackLayout>
+                    </Border>
+
+                    <Button Text="Command console ›" Clicked="Console_Clicked"/>
+
+                    <Border BackgroundColor="{StaticResource SurfaceColor}" Stroke="{StaticResource BorderColor}" StrokeShape="RoundRectangle 16" Padding="16">
                         <VerticalStackLayout Spacing="10">
                             <Label Text="SSH AUTHENTICATION" FontSize="12" TextColor="{StaticResource MutedColor}"/>
                             <Label Text="Authorize this phone to communicate with OpenBench." FontSize="14" TextColor="{StaticResource TextColor}"/>

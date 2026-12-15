@@ -1,0 +1,46 @@
+
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="CMCore.Mobile.Views.CommandConsolePage"
+             Shell.NavBarIsVisible="False"
+             SafeAreaEdges="All"
+             BackgroundColor="{StaticResource BackgroundColor}">
+    <Grid Padding="16,12" RowDefinitions="Auto,*,Auto" RowSpacing="12">
+        <!-- Header -->
+        <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="8">
+            <Button Text="‹" WidthRequest="44" FontSize="24" Clicked="Close_Clicked"/>
+
+            <VerticalStackLayout Grid.Column="1" VerticalOptions="Center" Spacing="2">
+                <Label Text="SSH Console" FontSize="20" FontAttributes="Bold" TextColor="{StaticResource TextColor}"/>
+                <Label Text="OpenBench" FontSize="12" TextColor="{StaticResource MutedColor}"/>
+            </VerticalStackLayout>
+
+            <Button Grid.Column="2" x:Name="CopyButton" Text="Copy" Clicked="Copy_Clicked"/>
+            <Button Grid.Column="3" x:Name="ClearButton" Text="Clear" Clicked="Clear_Clicked"/>
+        </Grid>
+
+        <!-- Terminal output -->
+        <Border Grid.Row="1" BackgroundColor="#090C0E" Stroke="{StaticResource BorderColor}" StrokeShape="RoundRectangle 12" Padding="12">
+            <ScrollView x:Name="OutputScroll">
+                <Label x:Name="OutputText" FontFamily="monospace" FontSize="13" TextColor="{StaticResource TextColor}" LineBreakMode="CharacterWrap" HandlerChanged="OutputText_HandlerChanged"/>
+            </ScrollView>
+        </Border>
+
+        <!-- Command input -->
+        <VerticalStackLayout Grid.Row="2" Spacing="8">
+            <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="8">
+                <Label Text="HISTORY" FontSize="11" TextColor="{StaticResource MutedColor}" VerticalOptions="Center"/>
+                <Label Grid.Column="1" x:Name="StatusText" Text="Ready" FontSize="12" TextColor="{StaticResource MutedColor}" VerticalOptions="Center" HorizontalOptions="End"/>
+                <Button Grid.Column="2" x:Name="PreviousButton" Text="↑" WidthRequest="44" Clicked="Previous_Clicked"/>
+                <Button Grid.Column="3" x:Name="NextButton" Text="↓" WidthRequest="44" Clicked="Next_Clicked"/>
+            </Grid>
+
+            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+                <Label Text="$" FontFamily="monospace" FontSize="22" TextColor="{StaticResource AccentColor}" VerticalOptions="Center"/>
+                <Entry Grid.Column="1" x:Name="CommandInput" Placeholder="Enter command..." FontFamily="monospace" FontSize="14" BackgroundColor="{StaticResource SurfaceColor}" TextColor="{StaticResource TextColor}" PlaceholderColor="{StaticResource MutedColor}" IsSpellCheckEnabled="False" IsTextPredictionEnabled="False"/>
+
+                <Button Grid.Column="2" x:Name="RunButton" Text="Run" Clicked="Run_Clicked" BackgroundColor="{StaticResource AccentColor}" TextColor="{StaticResource BackgroundColor}"/>
+            </Grid>
+        </VerticalStackLayout>
+    </Grid>
+</ContentPage>

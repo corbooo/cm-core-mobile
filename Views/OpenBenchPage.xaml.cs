@@ -160,4 +160,50 @@ public partial class OpenBenchPage : ContentPage
             }
         });
     }
+
+    private async void HardwareRefresh_Clicked(object? sender, EventArgs e)
+    {
+        await RunAsync(async () =>
+        {
+            HardwareUpdatedText.Text = "Refreshing...";
+
+            try
+            {
+                var hardware = await _service.GetHardwareAsync();
+
+                CpuText.Text = $"{hardware.CpuPercent:F0}% · {FormatTemperature(hardware.CpuTemp)}";
+                MemoryText.Text = $"{hardware.MemoryUsedGiB:F1} / {hardware.MemoryTotalGiB:F1} GiB · {hardware.MemoryPercent:F0}%";
+                GpuText.Text = hardware.GpuPercent is double gpu ? $"{gpu:F0}% · {FormatTemperature(hardware.GpuTemp)}" : "Unavailable";
+                StorageText.Text = $"{hardware.StorageUsedGiB:F0} / {hardware.StorageTotalGiB:F0} GiB · {hardware.StoragePercent:F0}%";
+
+                CpuBar.Progress = Math.Clamp(hardware.CpuPercent / 100, 0, 1);
+                MemoryBar.Progress = Math.Clamp(hardware.MemoryPercent / 100, 0, 1);
+                GpuBar.Progress = Math.Clamp((hardware.GpuPercent ?? 0) / 100, 0, 1);
+                StorageBar.Progress = Math.Clamp(hardware.StoragePercent / 100, 0, 1);
+
+                HardwareUpdatedText.Text = $"Last updated: {DateTime.Now:h:mm:ss tt}";
+
+                return "Hardware information updated.";
+            }
+            catch
+            {
+                HardwareUpdatedText.Text = "Refresh failed. Readings may be outdated.";
+                throw;
+            }
+        });
+    }
+    private static string FormatTemperature(double? temperature) { return temperature.HasValue ? $"{temperature.Value:F0}°C" : "—"; }
+
+    private async void Console_Clicked(object? sender, EventArgs e)
+    {
+        await RunAsync(async () =>
+        {
+            bool authenticated = await DeviceAuthenticationService.AuthenticateAsync();
+            if (!authenticated) return "Console access cancelled or unavailable.";
+
+            await Navigation.PushModalAsync( new CommandConsolePage());
+
+            return "Console opened.";
+        });
+    }
 }
