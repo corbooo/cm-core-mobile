@@ -27,6 +27,8 @@
                 <Label Text="OpenBench" FontSize="20" TextColor="{StaticResource TextColor}"/>
                 <Label Text="Ubuntu Linux" TextColor="{StaticResource MutedColor}"/>
                 <Label x:Name="OpenBenchStatus" Text="Not checked" FontSize="12" TextColor="{StaticResource MutedColor}"/>
+
+                <Button Text="Open controls ›" Clicked="OpenBench_Clicked"/>
             </VerticalStackLayout>
         </Border>
 
