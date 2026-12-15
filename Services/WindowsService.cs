@@ -18,7 +18,7 @@ public record WindowsHardwareSnapshot(
 
 public class WindowsService
 {
-    private readonly SshService _sshService = new(DeviceSettings.WindowsHost, DeviceSettings.WindowsUser, DeviceSettings.WindowsFingerprint);
+    private readonly SshService _sshService = new(DeviceSettings.WindowsUser, DeviceSettings.WindowsFingerprint);
     private readonly WakeOnLanService _wakeService = new();
 
     private const string HardwareScript = """
@@ -138,8 +138,6 @@ public class WindowsService
 
     public Task<string> GetStatusAsync() { return _sshService.ExecuteAsync("whoami"); }
     public Task WakeAsync() { return _wakeService.WakeAsync(DeviceSettings.WindowsMacAddress, DeviceSettings.BroadcastAddress); }
-    public async Task ShutdownAsync() { await _sshService.ExecuteAsync("shutdown.exe /s /t 0"); }
-    public async Task RestartAsync() { await _sshService.ExecuteAsync("shutdown.exe /r /t 0"); }
 
     public async Task SleepAsync()
     {

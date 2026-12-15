@@ -56,38 +56,21 @@ public partial class WindowsPage : ContentPage
         });
     }
 
-    private async void Power_Clicked(object? sender, EventArgs e)
+    private async void Sleep_Clicked(object? sender, EventArgs e)
     {
-        if (sender is not Button button || button.CommandParameter is not string action) return;
-
         await RunAsync(async () =>
         {
-            bool confirmed = await DisplayAlertAsync(action, $"{action} your Windows workstation?", "Confirm", "Cancel");
+            bool confirmed = await DisplayAlertAsync("Sleep", "Put your Windows workstation to sleep?", "Confirm", "Cancel");
 
             if (!confirmed) return "Cancelled.";
 
             SetStatus("Power state unknown", "#98A3AD");
 
-            switch (action)
-            {
-                case "Shutdown":
-                    await _service.ShutdownAsync();
-                    break;
+            await _service.SleepAsync();
 
-                case "Restart":
-                    await _service.RestartAsync();
-                    break;
+            SetStatus("Sleep requested", "#98A3AD");
 
-                case "Sleep":
-                    await _service.SleepAsync();
-                    break;
-
-                default: throw new ArgumentOutOfRangeException(nameof(action));
-            }
-
-            SetStatus($"{action} requested", "#98A3AD");
-
-            return $"{action} command sent.";
+            return "Sleep command sent.";
         });
     }
 
@@ -161,7 +144,7 @@ public partial class WindowsPage : ContentPage
     {
         await RunAsync(async () =>
         {
-            bool authenticated = await DeviceAuthenticationService.AuthenticateAsync();
+            bool authenticated = await DeviceAuthenticationService.AuthenticateAsync("Windows");
 
             if (!authenticated) return "Console access cancelled or unavailable.";
 

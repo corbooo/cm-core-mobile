@@ -10,7 +10,6 @@ public partial class CommandConsolePage : ContentPage
 
     private readonly string _deviceName;
     private readonly string _username;
-    private readonly string _host;
     private readonly bool _isWindows;
     private readonly List<string> _history = new();
 
@@ -24,14 +23,9 @@ public partial class CommandConsolePage : ContentPage
     public CommandConsolePage(bool isWindows = false)
     {
         _isWindows = isWindows;
-
         _deviceName = isWindows ? "Windows" : "OpenBench";
-
         _username = isWindows ? DeviceSettings.WindowsUser : DeviceSettings.OpenBenchUser;
-
-        _host = isWindows ? DeviceSettings.WindowsHost : DeviceSettings.OpenBenchHost;
-
-        _sshService = new SshService(_host, _username, isWindows ? DeviceSettings.WindowsFingerprint : DeviceSettings.OpenBenchFingerprint);
+        _sshService = new SshService(_username, isWindows ? DeviceSettings.WindowsFingerprint : DeviceSettings.OpenBenchFingerprint);
 
         InitializeComponent();
 

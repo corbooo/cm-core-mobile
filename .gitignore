@@ -9,3 +9,13 @@ obj/
 
 # OS-generated files
 .DS_Store
+
+# Signing credentials
+*.keystore
+*.jks
+*.pfx
+*.p12
+
+# Local signing configuration
+signing.properties
+keystore.properties

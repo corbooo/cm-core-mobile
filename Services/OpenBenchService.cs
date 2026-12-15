@@ -19,7 +19,7 @@ public record HardwareSnapshot(
 
 public class OpenBenchService
 {
-    private readonly SshService _sshService = new();
+    private readonly SshService _sshService = new(DeviceSettings.OpenBenchUser, DeviceSettings.OpenBenchFingerprint);
     private readonly WakeOnLanService _wakeService = new();
 
     private const string HardwareScript = """

@@ -6,7 +6,6 @@ using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using System.Text;
 using System.Text.Json;
-using Microsoft.Maui.Storage;
 using System.Xml.Linq;
 
 using CMCore.Mobile.Models;
@@ -241,34 +240,24 @@ public class SamsungTvService
 
         try
         {
-            string cachedAddress = Preferences.Default.Get(AddressCacheKey, DeviceSettings.TvHost);
-
+            string cachedAddress = Preferences.Default.Get(AddressCacheKey, "");
             var attempted = new HashSet<string>();
 
-            foreach (string address in new[]
+            if (DeviceDiscoveryService.IsHomeAddress(cachedAddress))
             {
-                cachedAddress,
-                DeviceSettings.TvHost
-            })
-            {
-                if (!attempted.Add(address)) continue;
+                attempted.Add(cachedAddress);
 
-                if (await VerifyTvAsync(address))
-                {
-                    Preferences.Default.Set(AddressCacheKey, address);
-                    return address;
-                }
+                if (await VerifyTvAsync(cachedAddress)) return cachedAddress;
             }
 
             await foreach (string address in DeviceDiscoveryService.FindHostsAsync(8002, attempted))
             {
                 if (!attempted.Add(address)) continue;
+                if (!await VerifyTvAsync(address)) continue;
 
-                if (await VerifyTvAsync(address))
-                {
-                    Preferences.Default.Set(AddressCacheKey, address);
-                    return address;
-                }
+                Preferences.Default.Set(AddressCacheKey, address);
+
+                return address;
             }
 
             throw new InvalidOperationException("TV not found. Wake it or check its network connection.");

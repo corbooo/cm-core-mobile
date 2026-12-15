@@ -20,14 +20,11 @@ public record CommandResult(
 public class SshService
 {
     private const string KeyName = "cm_core_ssh_private_key";
-
-    private readonly string _host;
     private readonly string _username;
     private readonly string _fingerprint;
 
-    public SshService(string host = DeviceSettings.OpenBenchHost, string username = DeviceSettings.OpenBenchUser, string fingerprint = DeviceSettings.OpenBenchFingerprint)
+    public SshService(string username, string fingerprint)
     {
-        _host = host;
         _username = username;
         _fingerprint = fingerprint;
     }
@@ -65,9 +62,10 @@ public class SshService
         return result.Output.Trim();
     }
 
-
     public async Task<CommandResult> ExecuteCommandAsync(string command, TimeSpan timeout)
     {
+        if (!DeviceDiscoveryService.IsOnHomeNetwork()) throw new InvalidOperationException("Connect to your home Wi-Fi.");
+
         string? pem = await SecureStorage.Default.GetAsync(KeyName);
 
         if (string.IsNullOrWhiteSpace(pem)) throw new InvalidOperationException("Set up your SSH key first.");
@@ -75,17 +73,16 @@ public class SshService
         return await Task.Run(async () =>
         {
             string cacheKey = $"cmcore.ssh.address.{_username}";
-
-            string cachedAddress = Preferences.Default.Get( cacheKey, _host);
+            string cachedAddress = Preferences.Default.Get(cacheKey, "");
 
             var attempted = new HashSet<string>();
 
-            foreach (string address in new[] { cachedAddress, _host })
+            if (DeviceDiscoveryService.IsHomeAddress(cachedAddress))
             {
-                if (!DeviceDiscoveryService.IsHomeAddress(address) || !attempted.Add(address)) continue;
+                attempted.Add(cachedAddress);
 
-                var result = await TryExecuteAtAsync(address, pem, command, timeout, cacheKey);
-
+                var result = await TryExecuteAtAsync(cachedAddress, pem, command, timeout, cacheKey);
+                
                 if (result != null) return result;
             }
 
@@ -93,12 +90,12 @@ public class SshService
             {
                 if (!attempted.Add(address)) continue;
 
-                var result = await TryExecuteAtAsync( address, pem, command, timeout, cacheKey);
+                var result = await TryExecuteAtAsync(address, pem, command, timeout, cacheKey);
 
                 if (result != null) return result;
             }
 
-            throw new Exception( "Computer not found. Check its power and Wi-Fi connection.");
+            throw new InvalidOperationException("Computer not found. Check its power and network connection.");
         });
     }
 

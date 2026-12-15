@@ -6,7 +6,7 @@ namespace CMCore.Mobile.Services;
 
 public static class DeviceAuthenticationService
 {
-    public static async Task<bool> AuthenticateAsync()
+    public static async Task<bool> AuthenticateAsync(string deviceName)
     {
         if (!OperatingSystem.IsAndroidVersionAtLeast(30)) return false;
 
@@ -18,7 +18,7 @@ public static class DeviceAuthenticationService
         using var builder = new BiometricPrompt.Builder(activity);
 
         builder.SetTitle("Unlock SSH Console");
-        builder.SetSubtitle("Authenticate to access OpenBench");
+        builder.SetSubtitle($"Authenticate to access {deviceName}");
         builder.SetAllowedAuthenticators(BiometricStrong | DeviceCredential);
 
         using var prompt = builder.Build();

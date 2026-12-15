@@ -1,6 +1,4 @@
-﻿using Microsoft.Extensions.DependencyInjection;
-
-namespace CMCore.Mobile;
+﻿namespace CMCore.Mobile;
 
 public partial class App : Application
 {

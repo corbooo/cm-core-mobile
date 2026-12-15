@@ -198,7 +198,7 @@ public partial class OpenBenchPage : ContentPage
     {
         await RunAsync(async () =>
         {
-            bool authenticated = await DeviceAuthenticationService.AuthenticateAsync();
+            bool authenticated = await DeviceAuthenticationService.AuthenticateAsync("OpenBench");
             if (!authenticated) return "Console access cancelled or unavailable.";
 
             await Navigation.PushModalAsync( new CommandConsolePage());
