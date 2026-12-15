@@ -24,5 +24,6 @@ public class WakeOnLanService
         var endpoint = new IPEndPoint(IPAddress.Parse(broadcastAddress), 9);
 
         await client.SendAsync(packet, packet.Length, endpoint);
+        DeviceDiscoveryService.InvalidateScanResults();
     }
 }

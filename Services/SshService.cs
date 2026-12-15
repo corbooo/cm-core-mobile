@@ -5,9 +5,6 @@ using System.Security.Cryptography;
 using System.Text;
 using Renci.SshNet;
 using Renci.SshNet.Common;
-using Microsoft.Maui.Storage;
-
-using CMCore.Mobile.Models;
 
 namespace CMCore.Mobile.Services;
 
@@ -101,16 +98,15 @@ public class SshService
 
     private async Task<CommandResult?> TryExecuteAtAsync(string address, string pem, string command, TimeSpan timeout, string cacheKey)
     {
+        if (!DeviceDiscoveryService.IsOnHomeNetwork()) throw new InvalidOperationException("Home Wi-Fi connection lost.");
+
         using var stream = new MemoryStream( Encoding.UTF8.GetBytes(pem));
         using var key = new PrivateKeyFile(stream);
         using var client = new SshClient(address, _username, key);
 
         client.ConnectionInfo.Timeout = TimeSpan.FromSeconds(3);
 
-        foreach (string algorithm in client.ConnectionInfo.HostKeyAlgorithms.Keys.ToArray())
-        {
-            if (algorithm != "ssh-ed25519") client.ConnectionInfo.HostKeyAlgorithms.Remove(algorithm);
-        }
+        foreach (string algorithm in client.ConnectionInfo.HostKeyAlgorithms.Keys.ToArray()) { if (algorithm != "ssh-ed25519") client.ConnectionInfo.HostKeyAlgorithms.Remove(algorithm); }
 
         bool fingerprintMatched = false;
 
@@ -135,7 +131,7 @@ public class SshService
 
         if (!fingerprintMatched) throw new Exception("SSH server identity could not be verified.");
 
-        Preferences.Default.Set(cacheKey, address);
+        if (Preferences.Default.Get(cacheKey, "") != address) { Preferences.Default.Set(cacheKey, address); }
 
         using var sshCommand = client.CreateCommand(command);
         sshCommand.CommandTimeout = timeout;

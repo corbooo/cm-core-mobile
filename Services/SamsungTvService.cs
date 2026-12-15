@@ -31,7 +31,8 @@ public class SamsungTvService
             UseProxy = false
         })
     {
-        Timeout = TimeSpan.FromSeconds(5)
+        Timeout = TimeSpan.FromSeconds(5),
+        MaxResponseContentBufferSize = 65536
     };
 
     public async Task SendKeyAsync(string key)
@@ -124,9 +125,10 @@ public class SamsungTvService
         }
     }
 
-    private async Task<XDocument> SendVolumeRequestAsync(string action, string arguments = "")
+    private async Task<XDocument> SendVolumeRequestAsync(string host, string action, string arguments = "")
     {
-        string host = await ResolveTvHostAsync();
+        if (!DeviceDiscoveryService.IsOnHomeNetwork() || !DeviceDiscoveryService.IsHomeAddress(host)) { throw new InvalidOperationException("Invalid TV network connection."); }
+
         const string service = "urn:schemas-upnp-org:service:RenderingControl:1";
 
         string body = $"""
@@ -155,20 +157,24 @@ public class SamsungTvService
 
     public async Task<int> GetVolumeAsync()
     {
-        var response = await SendVolumeRequestAsync("GetVolume");
+        string host = await ResolveTvHostAsync();
+        return await GetVolumeAsync(host);
+    }
 
+    private async Task<int> GetVolumeAsync(string host)
+    {
+        var response = await SendVolumeRequestAsync(host, "GetVolume");
         string? value = response.Descendants().FirstOrDefault(e => e.Name.LocalName == "CurrentVolume")?.Value;
 
-        if (!int.TryParse(value, out int volume) || volume < 0 || volume > 100) throw new Exception("Invalid TV volume response.");
+        if (!int.TryParse(value, out int volume) || volume < 0 || volume > 100) { throw new Exception("Invalid TV volume response."); }
 
         return volume;
     }
 
-    private async Task SetVolumeAsync(int volume)
+    private async Task SetVolumeAsync(string host, int volume)
     {
         if (volume < 0 || volume > 100) throw new ArgumentOutOfRangeException(nameof(volume));
-
-        await SendVolumeRequestAsync("SetVolume", $"<DesiredVolume>{volume}</DesiredVolume>");
+        await SendVolumeRequestAsync(host, "SetVolume", $"<DesiredVolume>{volume}</DesiredVolume>");
     }
 
     public async Task<(int Volume, bool Cancelled)> ChangeVolumeAsync(int value, bool relative, Func<int, int, Task<bool>> confirm)
@@ -177,21 +183,28 @@ public class SamsungTvService
 
         try
         {
-            int current = await GetVolumeAsync();
+            string host = await ResolveTvHostAsync();
 
+            int current = await GetVolumeAsync(host);
             int desired = Math.Clamp(relative ? current + value : value, 0, 100);
+
+            if (desired == current) return (current, false);
 
             if (desired > SafeVolumeLimit && desired > current)
             {
-                if (!await confirm(current, desired)) return (current, true);
+                if (!await confirm(current, desired))
+                    return (current, true);
             }
 
-            if (desired != current) await SetVolumeAsync(desired);
+            if (!DeviceDiscoveryService.IsOnHomeNetwork() || !await VerifyTvAsync(host)) { throw new InvalidOperationException("TV connection lost. Refresh and try again."); }
 
-            return (await GetVolumeAsync(), false);
+            await SetVolumeAsync(host, desired);
+
+            return (await GetVolumeAsync(host), false);
         }
         finally { _volumeGate.Release(); }
     }
+
     private static bool MatchesCertificate(X509Certificate? certificate)
     {
         if (certificate == null) return false;

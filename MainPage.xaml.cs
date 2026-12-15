@@ -23,23 +23,23 @@ public partial class MainPage : ContentPage
 
         try
         {
-            var tv = _tvService.IsAvailableAsync();
-            bool windows = await CheckComputerAsync( _windowsService.GetStatusAsync);
-
-            SetStatus(WindowsStatus, windows);
-
-            bool linux = await CheckComputerAsync(_openBenchService.GetStatusAsync);
-
-            SetStatus(OpenBenchStatus, linux);
-            SetStatus(TvStatus, await tv);
+            await Task.WhenAll(
+                RefreshDeviceAsync(WindowsStatus, async () => { await _windowsService.GetStatusAsync(); return true; }),
+                RefreshDeviceAsync(OpenBenchStatus, async () => { await _openBenchService.GetStatusAsync(); return true; }),
+                RefreshDeviceAsync(TvStatus, _tvService.IsAvailableAsync)
+            );
         }
         finally { RefreshButton.IsEnabled = true; }
     }
 
-    private static async Task<bool> CheckComputerAsync(Func<Task<string>> check)
+    private async Task RefreshDeviceAsync(Label label, Func<Task<bool>> check)
     {
-        try { await check(); return true; }
-        catch { return false; }
+        try { SetStatus(label, await check()); }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"Device check failed: {ex.GetType().Name}");
+            SetStatus(label, false);
+        }
     }
 
     private void SetStatus(Label label, bool reachable)
