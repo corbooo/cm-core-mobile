@@ -41,7 +41,7 @@ public partial class CommandConsolePage : ContentPage
         ResetOutput();
     }
 
-    private void ResetOutput() { OutputText.Text = $"CM Core SSH Console — {_deviceName}\n" + $"{_username}@{_host}\n" + "Independent command execution.\n\n"; }
+    private void ResetOutput() { OutputText.Text = $"CM Core SSH Console — {_deviceName}\n" + $"{_username}@{_deviceName}\n" + "Independent command execution.\n\n"; }
     private async void Run_Clicked(object? sender, EventArgs e)
     {
         if (_busy) return;

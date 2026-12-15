@@ -1,8 +1,11 @@
 using System.Buffers.Binary;
 using System.Diagnostics;
+using System.Net.Sockets;
 using System.Security.Cryptography;
 using System.Text;
 using Renci.SshNet;
+using Renci.SshNet.Common;
+using Microsoft.Maui.Storage;
 
 using CMCore.Mobile.Models;
 
@@ -62,47 +65,95 @@ public class SshService
         return result.Output.Trim();
     }
 
+
     public async Task<CommandResult> ExecuteCommandAsync(string command, TimeSpan timeout)
     {
         string? pem = await SecureStorage.Default.GetAsync(KeyName);
 
         if (string.IsNullOrWhiteSpace(pem)) throw new InvalidOperationException("Set up your SSH key first.");
 
-        return await Task.Run(() =>
+        return await Task.Run(async () =>
         {
-            using var stream = new MemoryStream(Encoding.UTF8.GetBytes(pem));
-            using var key = new PrivateKeyFile(stream);
-            using var client = new SshClient(_host, _username, key);
+            string cacheKey = $"cmcore.ssh.address.{_username}";
 
-            client.ConnectionInfo.Timeout = TimeSpan.FromSeconds(5);
+            string cachedAddress = Preferences.Default.Get( cacheKey, _host);
 
-            foreach (string algorithm in client.ConnectionInfo.HostKeyAlgorithms.Keys.ToArray())
+            var attempted = new HashSet<string>();
+
+            foreach (string address in new[] { cachedAddress, _host })
             {
-                if (algorithm != "ssh-ed25519") client.ConnectionInfo.HostKeyAlgorithms.Remove(algorithm);
+                if (!DeviceDiscoveryService.IsHomeAddress(address) || !attempted.Add(address)) continue;
+
+                var result = await TryExecuteAtAsync(address, pem, command, timeout, cacheKey);
+
+                if (result != null) return result;
             }
 
-            client.HostKeyReceived += (_, e) =>
+            await foreach (string address in DeviceDiscoveryService.FindSshHostsAsync(attempted))
             {
-                e.CanTrust = string.Equals($"SHA256:{e.FingerPrintSHA256}", _fingerprint, StringComparison.Ordinal);
-            };
+                if (!attempted.Add(address)) continue;
 
-            client.Connect();
+                var result = await TryExecuteAtAsync( address, pem, command, timeout, cacheKey);
 
-            using var sshCommand = client.CreateCommand(command);
-            sshCommand.CommandTimeout = timeout;
+                if (result != null) return result;
+            }
 
-            var stopwatch = Stopwatch.StartNew();
-
-            string output = sshCommand.Execute();
-
-            stopwatch.Stop();
-
-            var result = new CommandResult(output, sshCommand.Error, sshCommand.ExitStatus, stopwatch.Elapsed);
-
-            client.Disconnect();
-
-            return result;
+            throw new Exception( "Computer not found. Check its power and Wi-Fi connection.");
         });
+    }
+
+    private async Task<CommandResult?> TryExecuteAtAsync(string address, string pem, string command, TimeSpan timeout, string cacheKey)
+    {
+        using var stream = new MemoryStream( Encoding.UTF8.GetBytes(pem));
+        using var key = new PrivateKeyFile(stream);
+        using var client = new SshClient(address, _username, key);
+
+        client.ConnectionInfo.Timeout = TimeSpan.FromSeconds(3);
+
+        foreach (string algorithm in client.ConnectionInfo.HostKeyAlgorithms.Keys.ToArray())
+        {
+            if (algorithm != "ssh-ed25519") client.ConnectionInfo.HostKeyAlgorithms.Remove(algorithm);
+        }
+
+        bool fingerprintMatched = false;
+
+        client.HostKeyReceived += (_, e) =>
+        {
+            fingerprintMatched = string.Equals($"SHA256:{e.FingerPrintSHA256}", _fingerprint, StringComparison.Ordinal);
+
+            e.CanTrust = fingerprintMatched;
+        };
+
+        try
+        {
+            using var connectTimeout = new CancellationTokenSource(TimeSpan.FromSeconds(3));
+            await client.ConnectAsync(connectTimeout.Token);
+        }
+        catch (Exception ex) when (
+!fingerprintMatched &&
+            (ex is SshException ||
+            ex is SocketException ||
+            ex is OperationCanceledException))
+        { return null; }
+
+        if (!fingerprintMatched) throw new Exception("SSH server identity could not be verified.");
+
+        Preferences.Default.Set(cacheKey, address);
+
+        using var sshCommand = client.CreateCommand(command);
+        sshCommand.CommandTimeout = timeout;
+
+        var stopwatch = Stopwatch.StartNew();
+
+        string output = sshCommand.Execute();
+
+        stopwatch.Stop();
+
+        var result = new CommandResult(output, sshCommand.Error, sshCommand.ExitStatus, stopwatch.Elapsed);
+
+        client.Disconnect();
+
+        return result;
     }
 
     private static void WriteField(Stream stream, byte[] value)
