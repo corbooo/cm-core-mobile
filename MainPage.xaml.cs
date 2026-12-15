@@ -1,12 +1,9 @@
 ﻿using CMCore.Mobile.Services;
 
-using CMCore.Mobile.Models;
-
 namespace CMCore.Mobile;
 
 public partial class MainPage : ContentPage
 {
-    private readonly NetworkService _networkService = new();
     private readonly WindowsService _windowsService = new();
     private readonly OpenBenchService _openBenchService = new();
     private readonly SamsungTvService _tvService = new();
@@ -26,7 +23,7 @@ public partial class MainPage : ContentPage
 
         try
         {
-            var tv = _networkService.IsReachableAsync( DeviceSettings.TvHost, 8002);
+            var tv = _tvService.IsAvailableAsync();
             bool windows = await CheckComputerAsync( _windowsService.GetStatusAsync);
 
             SetStatus(WindowsStatus, windows);

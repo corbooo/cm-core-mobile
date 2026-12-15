@@ -22,7 +22,7 @@ public static class DeviceDiscoveryService
             bytes[3] < 255;
     }
 
-    private static bool IsOnHomeNetwork()
+    public static bool IsOnHomeNetwork()
     {
         if (!Connectivity.Current.ConnectionProfiles.Contains(ConnectionProfile.WiFi)) return false;
 
@@ -37,7 +37,9 @@ public static class DeviceDiscoveryService
         catch (SocketException) { return false; }
     }
 
-    public static async IAsyncEnumerable<string> FindSshHostsAsync(ISet<string> excluded)
+    public static IAsyncEnumerable<string> FindSshHostsAsync(ISet<string> excluded) { return FindHostsAsync(22, excluded); }
+
+    public static async IAsyncEnumerable<string> FindHostsAsync(int port, ISet<string> excluded)
     {
         if (!IsOnHomeNetwork()) yield break;
 
@@ -49,23 +51,20 @@ public static class DeviceDiscoveryService
 
         foreach (var batch in addresses.Chunk(32))
         {
-            var results = await Task.WhenAll( batch.Select(ProbeAsync));
+            var results = await Task.WhenAll( batch.Select(address => ProbeAsync(address, port)));
 
-            foreach (string? address in results)
-            {
-                if (address != null) yield return address;
-            }
+            foreach (string? address in results) { if (address != null)  yield return address; }
         }
     }
 
-    private static async Task<string?> ProbeAsync(string address)
+    private static async Task<string?> ProbeAsync(string address, int port)
     {
         using var client = new TcpClient();
         using var timeout = new CancellationTokenSource(TimeSpan.FromMilliseconds(650));
 
         try
         {
-            await client.ConnectAsync(address, 22, timeout.Token);
+            await client.ConnectAsync(address, port, timeout.Token);
             return address;
         }
         catch (SocketException) { return null; }

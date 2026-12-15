@@ -1,8 +1,12 @@
-using System.Net.Http;
+using System.Net.Security;
+using System.Net.Sockets;
 using System.Net.WebSockets;
+using System.Security.Authentication;
 using System.Security.Cryptography;
+using System.Security.Cryptography.X509Certificates;
 using System.Text;
 using System.Text.Json;
+using Microsoft.Maui.Storage;
 using System.Xml.Linq;
 
 using CMCore.Mobile.Models;
@@ -13,6 +17,9 @@ public class SamsungTvService
 {
     private readonly WakeOnLanService _wakeService = new();
     private const string TokenKey = "samsung_tv_token";
+    private const string AddressCacheKey = "cmcore.tv.address";
+
+    private readonly SemaphoreSlim _discoveryGate = new(1, 1);
 
     private const int SafeVolumeLimit = 5;
 
@@ -30,9 +37,10 @@ public class SamsungTvService
 
     public async Task SendKeyAsync(string key)
     {
+        string host = await ResolveTvHostAsync();
         string? token = await SecureStorage.Default.GetAsync(TokenKey);
         string name = Convert.ToBase64String(Encoding.UTF8.GetBytes("CM Core Mobile"));
-        var uri = new UriBuilder("wss", DeviceSettings.TvHost, 8002, "/api/v2/channels/samsung.remote.control");
+        var uri = new UriBuilder("wss", host, 8002, "/api/v2/channels/samsung.remote.control");
 
         uri.Query = $"name={Uri.EscapeDataString(name)}";
 
@@ -40,15 +48,7 @@ public class SamsungTvService
 
         using var socket = new ClientWebSocket();
 
-        socket.Options.RemoteCertificateValidationCallback =
-            (_, certificate, _, _) =>
-            {
-                if (certificate == null) return false;
-
-                string hash = Convert.ToHexString(SHA256.HashData(certificate.GetRawCertData()));
-
-                return hash.Equals(DeviceSettings.TvCertificateSha256, StringComparison.OrdinalIgnoreCase);
-            };
+        socket.Options.RemoteCertificateValidationCallback = (_, certificate, _, _) => MatchesCertificate(certificate);
 
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(45));
         await socket.ConnectAsync(uri.Uri, timeout.Token);
@@ -127,6 +127,7 @@ public class SamsungTvService
 
     private async Task<XDocument> SendVolumeRequestAsync(string action, string arguments = "")
     {
+        string host = await ResolveTvHostAsync();
         const string service = "urn:schemas-upnp-org:service:RenderingControl:1";
 
         string body = $"""
@@ -143,7 +144,7 @@ public class SamsungTvService
             </s:Envelope>
             """;
 
-        using var request = new HttpRequestMessage(HttpMethod.Post, $"http://{DeviceSettings.TvHost}:9197/upnp/control/RenderingControl1");
+        using var request = new HttpRequestMessage(HttpMethod.Post, $"http://{host}:9197/upnp/control/RenderingControl1");
         request.Headers.TryAddWithoutValidation("SOAPACTION", $"\"{service}#{action}\"");
         request.Content = new StringContent(body, Encoding.UTF8, "text/xml");
 
@@ -191,5 +192,97 @@ public class SamsungTvService
             return (await GetVolumeAsync(), false);
         }
         finally { _volumeGate.Release(); }
+    }
+    private static bool MatchesCertificate(X509Certificate? certificate)
+    {
+        if (certificate == null) return false;
+
+        string hash = Convert.ToHexString( SHA256.HashData(certificate.GetRawCertData()));
+
+        return hash.Equals(DeviceSettings.TvCertificateSha256, StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static async Task<bool> VerifyTvAsync(string address)
+    {
+        if (!DeviceDiscoveryService.IsHomeAddress(address)) return false;
+
+        using var client = new TcpClient();
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(3));
+
+        try
+        {
+            await client.ConnectAsync(address, 8002, timeout.Token);
+
+            using var ssl = new SslStream(
+                client.GetStream(),
+                false,
+                (_, certificate, _, _) =>
+                    MatchesCertificate(certificate));
+
+            await ssl.AuthenticateAsClientAsync(new SslClientAuthenticationOptions { TargetHost = address }, timeout.Token);
+
+            return ssl.IsAuthenticated && ssl.IsEncrypted;
+        }
+        catch (Exception ex) when (
+            ex is SocketException ||
+            ex is IOException ||
+            ex is AuthenticationException ||
+            ex is OperationCanceledException)
+        {
+            return false;
+        }
+    }
+
+    private async Task<string> ResolveTvHostAsync()
+    {
+        if (!DeviceDiscoveryService.IsOnHomeNetwork()) throw new InvalidOperationException("Connect to your home Wi-Fi.");
+
+        await _discoveryGate.WaitAsync();
+
+        try
+        {
+            string cachedAddress = Preferences.Default.Get(AddressCacheKey, DeviceSettings.TvHost);
+
+            var attempted = new HashSet<string>();
+
+            foreach (string address in new[]
+            {
+                cachedAddress,
+                DeviceSettings.TvHost
+            })
+            {
+                if (!attempted.Add(address)) continue;
+
+                if (await VerifyTvAsync(address))
+                {
+                    Preferences.Default.Set(AddressCacheKey, address);
+                    return address;
+                }
+            }
+
+            await foreach (string address in DeviceDiscoveryService.FindHostsAsync(8002, attempted))
+            {
+                if (!attempted.Add(address)) continue;
+
+                if (await VerifyTvAsync(address))
+                {
+                    Preferences.Default.Set(AddressCacheKey, address);
+                    return address;
+                }
+            }
+
+            throw new InvalidOperationException("TV not found. Wake it or check its network connection.");
+        }
+        finally { _discoveryGate.Release(); }
+    }
+
+    public async Task<bool> IsAvailableAsync()
+    {
+        try
+        {
+            await ResolveTvHostAsync();
+            return true;
+        }
+        catch (InvalidOperationException) { return false; }
     }
 }
