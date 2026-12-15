@@ -4,7 +4,6 @@ namespace CMCore.Mobile.Views;
 
 public partial class SettingsPage : ContentPage
 {
-    private readonly OpenBenchService _service = new();
     private bool _busy;
 
     public SettingsPage()
@@ -27,7 +26,7 @@ public partial class SettingsPage : ContentPage
         ShareKeyButton.IsEnabled = false;
         try
         {
-            string key = await _service.GetPublicKeyAsync();
+            string key = await SshIdentityService.GetPublicKeyAsync();
             await Share.Default.RequestAsync(new ShareTextRequest
             {
                 Title = "CM Core SSH public key",

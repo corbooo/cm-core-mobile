@@ -1,3 +1,4 @@
+using Android.Views;
 using Renci.SshNet.Common;
 
 using CMCore.Mobile.Models;
@@ -18,6 +19,8 @@ public partial class CommandConsolePage : ContentPage
     private int _historyIndex;
     private string _draft = "";
     private bool _busy;
+    private bool _locked;
+    private bool _authenticating;
 
     private const int MaxOutputLength = 60000;
     private const int MaxHistory = 50;
@@ -40,6 +43,12 @@ public partial class CommandConsolePage : ContentPage
     private void ResetOutput() { OutputText.Text = $"CM Core SSH Console — {_deviceName}\n" + $"{_username}@{_deviceName}\n" + "Independent command execution.\n\n"; }
     private async void Run_Clicked(object? sender, EventArgs e)
     {
+        if (_locked)
+        {
+            await UnlockConsoleAsync();
+            return;
+        }
+
         if (_busy)
         {
             if (_commandCancellation != null)
@@ -98,6 +107,7 @@ public partial class CommandConsolePage : ContentPage
         }
         catch (OperationCanceledException)
         {
+            if (_locked) return;
             AppendOutput("[Cancelled locally. Remote termination not confirmed.]\n\n");
 
             StatusText.Text = "Cancelled";
@@ -105,6 +115,7 @@ public partial class CommandConsolePage : ContentPage
         }
         catch (SshOperationTimeoutException)
         {
+            if (_locked) return;
             AppendOutput("[Command timed out]\n\n");
 
             StatusText.Text = "Timed out";
@@ -112,6 +123,7 @@ public partial class CommandConsolePage : ContentPage
         }
         catch (Exception ex)
         {
+            if (_locked) return;
             AppendOutput($"[Error] {ex.Message}\n\n");
 
             StatusText.Text = "Execution not confirmed";
@@ -123,7 +135,7 @@ public partial class CommandConsolePage : ContentPage
 
             SetBusy(false);
 
-            await OutputScroll.ScrollToAsync(OutputText, ScrollToPosition.End, false);
+            if (!_locked) { await OutputScroll.ScrollToAsync( OutputText, ScrollToPosition.End, false); }
         }
     }
 
@@ -152,7 +164,7 @@ public partial class CommandConsolePage : ContentPage
 
     private void Previous_Clicked(object? sender, EventArgs e)
     {
-        if (_busy || _historyIndex <= 0) return;
+        if (_busy || _locked || _historyIndex <= 0) return;
 
         if (_historyIndex == _history.Count) _draft = CommandInput.Text ?? "";
 
@@ -161,19 +173,16 @@ public partial class CommandConsolePage : ContentPage
         CommandInput.Text = _history[_historyIndex];
         CommandInput.CursorPosition = CommandInput.Text.Length;
     }
-
     private void Next_Clicked(object? sender, EventArgs e)
     {
-        if (_busy || _historyIndex >= _history.Count) return;
+        if (_busy || _locked || _historyIndex >= _history.Count) return;
 
         _historyIndex++;
 
         CommandInput.Text = _historyIndex == _history.Count ? _draft : _history[_historyIndex];
         CommandInput.CursorPosition = CommandInput.Text.Length;
     }
-
-    private void Clear_Clicked(object? sender, EventArgs e) { if (!_busy) ResetOutput(); }
-
+    private void Clear_Clicked(object? sender, EventArgs e) { if (!_busy && !_locked) ResetOutput(); }
     private async void Copy_Clicked(object? sender, EventArgs e)
     {
         try
@@ -183,6 +192,8 @@ public partial class CommandConsolePage : ContentPage
         }
         catch { StatusText.Text = "Copy failed"; }
     }
+
+    protected override bool OnBackButtonPressed() { return _busy || _authenticating || base.OnBackButtonPressed(); }
 
     private void OutputText_HandlerChanged(object? sender, EventArgs e)
     {
@@ -195,16 +206,24 @@ public partial class CommandConsolePage : ContentPage
     {
         _busy = busy;
 
-        RunButton.Text = busy ? "Cancel" : "Run";
-        RunButton.IsEnabled = true;
+        bool available = !busy && !_locked && !_authenticating;
 
-        CommandInput.IsEnabled = !busy;
-        PreviousButton.IsEnabled = !busy;
-        NextButton.IsEnabled = !busy;
-        ClearButton.IsEnabled = !busy;
-        CopyButton.IsEnabled = !busy;
+        RunButton.Text = _locked ? "Unlock" : busy ? "Cancel" : "Run";
 
-        if (busy)
+        RunButton.IsEnabled = !_authenticating && (!_locked || !busy);
+
+        CommandInput.IsEnabled = available;
+        PreviousButton.IsEnabled = available;
+        NextButton.IsEnabled = available;
+        ClearButton.IsEnabled = available;
+        CopyButton.IsEnabled = available;
+
+        if (_locked)
+        {
+            StatusText.Text = "Console locked";
+            StatusText.TextColor = Color.FromArgb("#98A3AD");
+        }
+        else if (busy)
         {
             StatusText.Text = "Executing...";
             StatusText.TextColor = Color.FromArgb("#98A3AD");
@@ -212,4 +231,66 @@ public partial class CommandConsolePage : ContentPage
     }
 
     private async void Close_Clicked(object? sender, EventArgs e) { if (!_busy) await Navigation.PopModalAsync(); }
+
+    protected override void OnAppearing()
+    {
+        base.OnAppearing();
+        MainActivity.AppBackgrounded -= AppBackgrounded;
+        MainActivity.AppBackgrounded += AppBackgrounded;
+        Microsoft.Maui.ApplicationModel.Platform.CurrentActivity?.Window?.AddFlags(WindowManagerFlags.Secure);
+    }
+
+    protected override void OnDisappearing()
+    {
+        MainActivity.AppBackgrounded -= AppBackgrounded;
+        LockConsole();
+        Microsoft.Maui.ApplicationModel.Platform.CurrentActivity?.Window?.ClearFlags(WindowManagerFlags.Secure);
+        base.OnDisappearing();
+    }
+    private void AppBackgrounded(object? sender, EventArgs e) { LockConsole(); }
+    private void LockConsole()
+    {
+        _locked = true;
+
+        _commandCancellation?.Cancel();
+
+        _history.Clear();
+        _historyIndex = 0;
+        _draft = "";
+
+        CommandInput.Text = "";
+
+        ResetOutput();
+
+        StatusText.Text = "Console locked";
+        StatusText.TextColor = Color.FromArgb("#98A3AD");
+
+        SetBusy(_busy);
+    }
+
+    private async Task UnlockConsoleAsync()
+    {
+        if (_authenticating || _busy) return;
+
+        _authenticating = true;
+        RunButton.IsEnabled = false;
+
+        try
+        {
+            bool authenticated = await DeviceAuthenticationService.AuthenticateAsync(_deviceName);
+
+            if (!authenticated) return;
+
+            _locked = false;
+
+            StatusText.Text = "Authenticated";
+            StatusText.TextColor = Color.FromArgb("#90EE90");
+        }
+        catch (Exception ex) { StatusText.Text = UserFeedback.Message(ex); }
+        finally
+        {
+            _authenticating = false;
+            SetBusy(_busy);
+        }
+    }
 }

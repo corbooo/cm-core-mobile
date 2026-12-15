@@ -1,7 +1,5 @@
-using System.Buffers.Binary;
 using System.Diagnostics;
 using System.Net.Sockets;
-using System.Security.Cryptography;
 using System.Text;
 using Renci.SshNet;
 using Renci.SshNet.Common;
@@ -16,7 +14,6 @@ public record CommandResult(
 
 public class SshService
 {
-    private const string KeyName = "cm_core_ssh_private_key";
     private readonly string _username;
     private readonly string _fingerprint;
 
@@ -29,29 +26,7 @@ public class SshService
         _fingerprint = fingerprint;
     }
 
-    public async Task<string> GetPublicKeyAsync()
-    {
-        string? pem = await SecureStorage.Default.GetAsync(KeyName);
-
-        using var rsa = RSA.Create(3072);
-
-        if (string.IsNullOrWhiteSpace(pem))
-        {
-            pem = rsa.ExportRSAPrivateKeyPem();
-            await SecureStorage.Default.SetAsync(KeyName, pem);
-        }
-        else { rsa.ImportFromPem(pem); }
-
-        var parameters = rsa.ExportParameters(false);
-
-        using var stream = new MemoryStream();
-
-        WriteField(stream, Encoding.ASCII.GetBytes("ssh-rsa"));
-        WriteInteger(stream, parameters.Exponent!);
-        WriteInteger(stream, parameters.Modulus!);
-
-        return $"ssh-rsa {Convert.ToBase64String(stream.ToArray())} cm-core-mobile";
-    }
+    public Task<string> GetPublicKeyAsync() { return SshIdentityService.GetPublicKeyAsync(); }
 
     public async Task<string> ExecuteAsync(string command)
     {
@@ -68,7 +43,7 @@ public class SshService
 
         if (!DeviceDiscoveryService.IsOnHomeNetwork()) throw new InvalidOperationException( "Connect to your home Wi-Fi.");
 
-        string? pem = await SecureStorage.Default.GetAsync(KeyName);
+        string pem = await SshIdentityService.GetPrivateKeyAsync();
 
         if (string.IsNullOrWhiteSpace(pem)) throw new InvalidOperationException("Set up your SSH key first.");
 
@@ -199,22 +174,5 @@ public class SshService
         if (truncated) output.Append("\n[Command output truncated]\n");
 
         return output.ToString();
-    }
-
-    private static void WriteField(Stream stream, byte[] value)
-    {
-        Span<byte> length = stackalloc byte[4];
-
-        BinaryPrimitives.WriteInt32BigEndian(length, value.Length);
-
-        stream.Write(length);
-        stream.Write(value);
-    }
-
-    private static void WriteInteger(Stream stream, byte[] value)
-    {
-        if ((value[0] & 0x80) != 0) value = new byte[] { 0 }.Concat(value).ToArray();
-
-        WriteField(stream, value);
     }
 }
