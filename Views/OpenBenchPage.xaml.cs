@@ -69,8 +69,18 @@ public partial class OpenBenchPage : ContentPage
             StatusText.Text = "Power state unknown";
             StatusText.TextColor = Color.FromArgb("#98A3AD");
 
-            if (restart) await _service.RestartAsync();
-            else await _service.ShutdownAsync();
+            try
+            {
+                if (restart) await _service.RestartAsync();
+                else await _service.ShutdownAsync();
+            }
+            catch (Exception ex) when (ex is Renci.SshNet.Common.SshOperationTimeoutException or Renci.SshNet.Common.SshConnectionException)
+            {
+                StatusText.Text = "Power state unknown";
+                StatusText.TextColor = Color.FromArgb("#98A3AD");
+
+                return $"{action} not confirmed. Refresh to verify.";
+            }
 
             StatusText.Text = $"{action} requested";
 
@@ -122,7 +132,10 @@ public partial class OpenBenchPage : ContentPage
                 MediaStatusText.Text = media.Status;
                 MediaStatusText.TextColor = Color.FromArgb("#03D0D0");
 
-                PlayPauseButton.Text = media.Status == "Playing" ? "\u23F8\uFE0E" : "\u25B6\uFE0E";
+                bool playing = media.Status == "Playing";
+                PlayPauseButton.ImageSource = playing ? "media_pause.png" : "media_play.png";
+
+                SemanticProperties.SetDescription(PlayPauseButton, playing ? "Pause" : "Play");
 
                 return "Media information updated.";
             }
@@ -131,6 +144,8 @@ public partial class OpenBenchPage : ContentPage
                 TrackText.Text = "Media unavailable";
                 MediaStatusText.Text = "Not confirmed";
                 MediaStatusText.TextColor = Color.FromArgb("#98A3AD");
+                PlayPauseButton.ImageSource = "media_play.png";
+                SemanticProperties.SetDescription(PlayPauseButton, "Play or pause");
 
                 throw;
             }

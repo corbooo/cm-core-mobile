@@ -7,6 +7,9 @@ public partial class WindowsPage : ContentPage
     private readonly WindowsService _service = new();
 
     private bool _busy;
+    private bool _sleepPending;
+    private bool _wakePending;
+    private bool _wakeRequestedDuringSleep;
 
     public WindowsPage()
     {
@@ -40,45 +43,98 @@ public partial class WindowsPage : ContentPage
 
     private async void Wake_Clicked(object? sender, EventArgs e)
     {
-        await RunAsync(async () =>
+        if (_wakePending || (_busy && !_sleepPending)) return;
+
+        if (!_sleepPending)
+        {
+            await RunAsync(async () =>
+            {
+                await _service.WakeAsync();
+
+                SetStatus("Wake requested", "#98A3AD");
+
+                return "Wake packet sent. Refresh once awake.";
+            });
+
+            return;
+        }
+
+        _wakePending = true;
+        _wakeRequestedDuringSleep = true;
+        WakeButton.IsEnabled = false;
+
+        try
         {
             await _service.WakeAsync();
 
             SetStatus("Wake requested", "#98A3AD");
 
-            return "Wake packet sent. Refresh once awake.";
-        });
+            FeedbackText.Text = "Wake packet sent.";
+            FeedbackText.TextColor = Color.FromArgb("#90EE90");
+        }
+        catch (Exception ex)
+        {
+            _wakeRequestedDuringSleep = false;
+
+            FeedbackText.Text = UserFeedback.Message(ex);
+            FeedbackText.TextColor = Color.FromArgb("#FF6347");
+        }
+        finally
+        {
+            _wakePending = false;
+            WakeButton.IsEnabled = true;
+        }
     }
 
     private async void Sleep_Clicked(object? sender, EventArgs e)
     {
-        await RunAsync(async () =>
+        if (_busy || _wakePending) return;
+
+        _busy = true;
+
+        try
         {
             bool confirmed = await DisplayAlertAsync("Sleep", "Put your Windows workstation to sleep?", "Confirm", "Cancel");
 
-            if (!confirmed) return "Cancelled.";
+            if (!confirmed) return;
 
-            SetStatus("Power state unknown", "#98A3AD");
+            _sleepPending = true;
+            _wakeRequestedDuringSleep = false;
 
-            try
-            {
-                await _service.SleepAsync();
-            }
-            catch (Renci.SshNet.Common.SshOperationTimeoutException)
-            {
-                SetStatus("Sleep not confirmed", "#98A3AD");
-                throw new InvalidOperationException("Sleep may have started. Refresh or use Wake.");
-            }
-            catch (Renci.SshNet.Common.SshConnectionException)
-            {
-                SetStatus("Sleep not confirmed", "#98A3AD");
-                throw new InvalidOperationException("Connection lost. Sleep not confirmed; refresh or use Wake.");
-            }
+            SleepButton.IsEnabled = false;
+            StatusRefreshButton.IsEnabled = false;
+            HardwareRefreshButton.IsEnabled = false;
+            ConsoleButton.IsEnabled = false;
 
             SetStatus("Sleep requested", "#98A3AD");
 
-            return "Sleep command sent.";
-        });
+            FeedbackText.Text = "Sending sleep command...";
+            FeedbackText.TextColor = Color.FromArgb("#98A3AD");
+
+            await _service.SleepAsync();
+
+            if (!_wakeRequestedDuringSleep) FeedbackText.Text = "Sleep command completed.";
+        }
+        catch (Exception ex)
+        {
+            if (!_wakeRequestedDuringSleep)
+            {
+                SetStatus("Power state unknown", "#98A3AD");
+
+                FeedbackText.Text = ex is Renci.SshNet.Common.SshOperationTimeoutException or Renci.SshNet.Common.SshConnectionException ? "Sleep may have started. Refresh or use Wake." : UserFeedback.Message(ex);
+                FeedbackText.TextColor = Color.FromArgb("#98A3AD");
+            }
+        }
+        finally
+        {
+            _sleepPending = false;
+            _busy = false;
+
+            SleepButton.IsEnabled = true;
+            StatusRefreshButton.IsEnabled = true;
+            HardwareRefreshButton.IsEnabled = true;
+            ConsoleButton.IsEnabled = true;
+        }
     }
 
     private void SetStatus(string text, string color)
@@ -89,7 +145,7 @@ public partial class WindowsPage : ContentPage
 
     private async Task RunAsync(Func<Task<string>> action)
     {
-        if (_busy) return;
+        if (_busy || _wakePending) return;
 
         _busy = true;
         Controls.IsEnabled = false;

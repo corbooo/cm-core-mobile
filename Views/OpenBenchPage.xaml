@@ -47,9 +47,9 @@
                         <Label x:Name="MediaStatusText" Text="Not checked" FontSize="12" TextColor="{StaticResource MutedColor}"/>
 
                         <Grid ColumnDefinitions="*,*,*" ColumnSpacing="8">
-                            <Button Text="&#x23EE;&#xFE0E;" FontSize="24" CommandParameter="previous" Clicked="Media_Clicked"/>
-                            <Button Grid.Column="1" x:Name="PlayPauseButton" Text="&#x25B6;&#xFE0E;" FontSize="24" CommandParameter="play-pause" Clicked="Media_Clicked" BackgroundColor="#203B3E" TextColor="{StaticResource AccentColor}"/>
-                            <Button Grid.Column="2" Text="&#x23ED;&#xFE0E;" FontSize="24" CommandParameter="next" Clicked="Media_Clicked"/>
+                            <Button ImageSource="media_previous.png" SemanticProperties.Description="Previous track" CommandParameter="previous" Clicked="Media_Clicked"/>
+                            <Button Grid.Column="1" x:Name="PlayPauseButton" ImageSource="media_play.png" SemanticProperties.Description="Play or pause" CommandParameter="play-pause" Clicked="Media_Clicked" BackgroundColor="#203B3E"/>
+                            <Button Grid.Column="2" ImageSource="media_next.png" SemanticProperties.Description="Next track" CommandParameter="next" Clicked="Media_Clicked"/>
                         </Grid>
                     </VerticalStackLayout>
                 </Border>

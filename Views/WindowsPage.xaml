@@ -24,13 +24,13 @@
                             <Label x:Name="StatusText" Text="Not checked" FontSize="13" TextColor="{StaticResource MutedColor}"/>
                         </VerticalStackLayout>
 
-                        <Button Grid.Column="1" Text="↻" FontSize="24" WidthRequest="48" Clicked="Refresh_Clicked"/>
+                        <Button x:Name="StatusRefreshButton" Grid.Column="1" Text="↻" FontSize="24" WidthRequest="48" Clicked="Refresh_Clicked"/>
                     </Grid>
                 </Border>
 
                 <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
-                    <Button Text="Wake" ImageSource="power_on.png" ContentLayout="Left,8" Style="{StaticResource WakeButtonStyle}" Clicked="Wake_Clicked"/>
-                    <Button Grid.Column="1" Text="☾  Sleep" Style="{StaticResource PowerDownButtonStyle}" Clicked="Sleep_Clicked"/>
+                    <Button x:Name="WakeButton" Text="Wake" ImageSource="power_on.png" ContentLayout="Left,8" Style="{StaticResource WakeButtonStyle}" Clicked="Wake_Clicked"/>
+                    <Button x:Name="SleepButton" Grid.Column="1" Text="☾  Sleep" Style="{StaticResource PowerDownButtonStyle}" Clicked="Sleep_Clicked"/>
                 </Grid>
 
                 <VerticalStackLayout  Spacing="12">
@@ -38,7 +38,7 @@
                         <VerticalStackLayout Spacing="12">
                             <Grid ColumnDefinitions="*,Auto">
                                 <Label Text="Hardware" FontSize="18" FontAttributes="Bold" TextColor="{StaticResource MutedColor}" VerticalOptions="Center"/>
-                                <Button Grid.Column="1" Text="↻" FontSize="22" WidthRequest="44" Clicked="HardwareRefresh_Clicked"/>
+                                <Button x:Name="HardwareRefreshButton" Grid.Column="1" Text="↻" FontSize="22" WidthRequest="44" Clicked="HardwareRefresh_Clicked"/>
                             </Grid>
 
                             <!-- CPU -->
@@ -81,7 +81,7 @@
 
                         </VerticalStackLayout>
                     </Border>
-                    <Button Text="›_   Command console" Clicked="Console_Clicked" FontAttributes="Bold"/>
+                    <Button x:Name="ConsoleButton" Text="›_   Command console" Clicked="Console_Clicked" FontAttributes="Bold"/>
                 </VerticalStackLayout>
             </VerticalStackLayout>
         </ScrollView>
