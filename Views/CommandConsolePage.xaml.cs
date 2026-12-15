@@ -1,3 +1,4 @@
+using Renci.SshNet.Common;
 
 using CMCore.Mobile.Models;
 using CMCore.Mobile.Services;
@@ -11,6 +12,7 @@ public partial class CommandConsolePage : ContentPage
     private readonly string _deviceName;
     private readonly string _username;
     private readonly bool _isWindows;
+    private CancellationTokenSource? _commandCancellation;
     private readonly List<string> _history = new();
 
     private int _historyIndex;
@@ -38,7 +40,18 @@ public partial class CommandConsolePage : ContentPage
     private void ResetOutput() { OutputText.Text = $"CM Core SSH Console — {_deviceName}\n" + $"{_username}@{_deviceName}\n" + "Independent command execution.\n\n"; }
     private async void Run_Clicked(object? sender, EventArgs e)
     {
-        if (_busy) return;
+        if (_busy)
+        {
+            if (_commandCancellation != null)
+            {
+                RunButton.IsEnabled = false;
+                StatusText.Text = "Cancelling...";
+
+                await _commandCancellation.CancelAsync();
+            }
+
+            return;
+        }
 
         string command = CommandInput.Text?.Trim() ?? "";
 
@@ -61,6 +74,9 @@ public partial class CommandConsolePage : ContentPage
 
         CommandInput.Text = "";
 
+        using var cancellation = new CancellationTokenSource();
+        _commandCancellation = cancellation;
+
         SetBusy(true);
 
         string prompt = _isWindows ? $"{_username}@windows>" : $"{_username}@openbench:~$";
@@ -68,7 +84,7 @@ public partial class CommandConsolePage : ContentPage
 
         try
         {
-            var result = await _sshService.ExecuteCommandAsync(command, TimeSpan.FromSeconds(30));
+            var result = await _sshService.ExecuteCommandAsync(command, TimeSpan.FromSeconds(30), cancellation.Token);
 
             if (!string.IsNullOrEmpty(result.Output)) AppendOutput(result.Output.TrimEnd('\r', '\n') + "\n");
             if (!string.IsNullOrEmpty(result.Error)) AppendOutput("[stderr]\n" + result.Error.TrimEnd('\r', '\n') + "\n");
@@ -80,6 +96,20 @@ public partial class CommandConsolePage : ContentPage
             StatusText.Text = result.ExitCode == 0 ? "Completed" : $"Exit: {exitCode}";
             StatusText.TextColor = Color.FromArgb(result.ExitCode == 0 ? "#90EE90" : "#FF6347");
         }
+        catch (OperationCanceledException)
+        {
+            AppendOutput("[Cancelled locally. Remote termination not confirmed.]\n\n");
+
+            StatusText.Text = "Cancelled";
+            StatusText.TextColor = Color.FromArgb("#98A3AD");
+        }
+        catch (SshOperationTimeoutException)
+        {
+            AppendOutput("[Command timed out]\n\n");
+
+            StatusText.Text = "Timed out";
+            StatusText.TextColor = Color.FromArgb("#FF6347");
+        }
         catch (Exception ex)
         {
             AppendOutput($"[Error] {ex.Message}\n\n");
@@ -89,17 +119,24 @@ public partial class CommandConsolePage : ContentPage
         }
         finally
         {
+            _commandCancellation = null;
+
             SetBusy(false);
 
-            await OutputScroll.ScrollToAsync( OutputText, ScrollToPosition.End, false);
+            await OutputScroll.ScrollToAsync(OutputText, ScrollToPosition.End, false);
         }
     }
 
     private void AppendOutput(string text)
     {
+        const string marker = "[Older output truncated]\n";
         string output = OutputText.Text + text;
 
-        if (output.Length > MaxOutputLength) { output = "[Older output truncated]\n" + output[^MaxOutputLength..]; }
+        if (output.Length > MaxOutputLength)
+        {
+            int retained = MaxOutputLength - marker.Length;
+            output = marker + output[^retained..];
+        }
 
         OutputText.Text = output;
     }
@@ -158,11 +195,14 @@ public partial class CommandConsolePage : ContentPage
     {
         _busy = busy;
 
-        RunButton.IsEnabled = !busy;
+        RunButton.Text = busy ? "Cancel" : "Run";
+        RunButton.IsEnabled = true;
+
         CommandInput.IsEnabled = !busy;
         PreviousButton.IsEnabled = !busy;
         NextButton.IsEnabled = !busy;
         ClearButton.IsEnabled = !busy;
+        CopyButton.IsEnabled = !busy;
 
         if (busy)
         {
@@ -172,5 +212,4 @@ public partial class CommandConsolePage : ContentPage
     }
 
     private async void Close_Clicked(object? sender, EventArgs e) { if (!_busy) await Navigation.PopModalAsync(); }
-    protected override bool OnBackButtonPressed() { return _busy || base.OnBackButtonPressed(); }
 }

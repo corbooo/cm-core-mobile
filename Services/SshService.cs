@@ -20,6 +20,9 @@ public class SshService
     private readonly string _username;
     private readonly string _fingerprint;
 
+    private const int MaxStdoutLength = 48000;
+    private const int MaxStderrLength = 8000;
+
     public SshService(string username, string fingerprint)
     {
         _username = username;
@@ -59,9 +62,11 @@ public class SshService
         return result.Output.Trim();
     }
 
-    public async Task<CommandResult> ExecuteCommandAsync(string command, TimeSpan timeout)
+    public async Task<CommandResult> ExecuteCommandAsync(string command, TimeSpan timeout, CancellationToken cancellationToken = default)
     {
-        if (!DeviceDiscoveryService.IsOnHomeNetwork()) throw new InvalidOperationException("Connect to your home Wi-Fi.");
+        cancellationToken.ThrowIfCancellationRequested();
+
+        if (!DeviceDiscoveryService.IsOnHomeNetwork()) throw new InvalidOperationException( "Connect to your home Wi-Fi.");
 
         string? pem = await SecureStorage.Default.GetAsync(KeyName);
 
@@ -78,29 +83,39 @@ public class SshService
             {
                 attempted.Add(cachedAddress);
 
-                var result = await TryExecuteAtAsync(cachedAddress, pem, command, timeout, cacheKey);
-                
+                var result = await TryExecuteAtAsync(cachedAddress, pem, command, timeout, cacheKey, cancellationToken);
+
                 if (result != null) return result;
             }
+
+            cancellationToken.ThrowIfCancellationRequested();
 
             await foreach (string address in DeviceDiscoveryService.FindSshHostsAsync(attempted))
             {
+                cancellationToken.ThrowIfCancellationRequested();
+
                 if (!attempted.Add(address)) continue;
 
-                var result = await TryExecuteAtAsync(address, pem, command, timeout, cacheKey);
+                var result = await TryExecuteAtAsync(address, pem, command, timeout, cacheKey, cancellationToken);
 
                 if (result != null) return result;
             }
 
+            cancellationToken.ThrowIfCancellationRequested();
+
             throw new InvalidOperationException("Computer not found. Check its power and network connection.");
-        });
+
+        }, cancellationToken);
     }
 
-    private async Task<CommandResult?> TryExecuteAtAsync(string address, string pem, string command, TimeSpan timeout, string cacheKey)
+    private async Task<CommandResult?> TryExecuteAtAsync(string address, string pem, string command, TimeSpan timeout, string cacheKey, CancellationToken cancellationToken)
     {
+        cancellationToken.ThrowIfCancellationRequested();
+
         if (!DeviceDiscoveryService.IsOnHomeNetwork()) throw new InvalidOperationException("Home Wi-Fi connection lost.");
 
-        using var stream = new MemoryStream( Encoding.UTF8.GetBytes(pem));
+        using var stream = new MemoryStream(Encoding.UTF8.GetBytes(pem));
+
         using var key = new PrivateKeyFile(stream);
         using var client = new SshClient(address, _username, key);
 
@@ -119,34 +134,71 @@ public class SshService
 
         try
         {
-            using var connectTimeout = new CancellationTokenSource(TimeSpan.FromSeconds(3));
+            using var connectTimeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+
+            connectTimeout.CancelAfter(TimeSpan.FromSeconds(3));
             await client.ConnectAsync(connectTimeout.Token);
         }
-        catch (Exception ex) when (
-!fingerprintMatched &&
-            (ex is SshException ||
-            ex is SocketException ||
-            ex is OperationCanceledException))
-        { return null; }
+        catch (Exception ex) when (ex is SshException || ex is SocketException || ex is OperationCanceledException)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
 
-        if (!fingerprintMatched) throw new Exception("SSH server identity could not be verified.");
+            if (fingerprintMatched) throw;
 
-        if (Preferences.Default.Get(cacheKey, "") != address) { Preferences.Default.Set(cacheKey, address); }
+            return null;
+        }
+
+        if (!fingerprintMatched) throw new InvalidOperationException( "SSH server identity could not be verified.");
+
+        cancellationToken.ThrowIfCancellationRequested();
+
+        if (Preferences.Default.Get(cacheKey, "") != address) Preferences.Default.Set(cacheKey, address);
 
         using var sshCommand = client.CreateCommand(command);
+
         sshCommand.CommandTimeout = timeout;
 
         var stopwatch = Stopwatch.StartNew();
 
-        string output = sshCommand.Execute();
+        Task execution = sshCommand.ExecuteAsync(cancellationToken);
+
+        Task<string> stdout = ReadLimitedAsync(sshCommand.OutputStream, MaxStdoutLength);
+        Task<string> stderr = ReadLimitedAsync(sshCommand.ExtendedOutputStream, MaxStderrLength);
+
+        await Task.WhenAll(execution, stdout, stderr);
 
         stopwatch.Stop();
 
-        var result = new CommandResult(output, sshCommand.Error, sshCommand.ExitStatus, stopwatch.Elapsed);
+        var result = new CommandResult(await stdout, await stderr, sshCommand.ExitStatus, stopwatch.Elapsed);
 
         client.Disconnect();
 
         return result;
+    }
+
+    private static async Task<string> ReadLimitedAsync(Stream stream, int maxLength)
+    {
+        using var reader = new StreamReader(stream, Encoding.UTF8, detectEncodingFromByteOrderMarks: true, bufferSize: 4096, leaveOpen: true);
+
+        var output = new StringBuilder();
+        char[] buffer = new char[4096];
+
+        bool truncated = false;
+        int read;
+
+        while ((read = await reader.ReadAsync(buffer.AsMemory())) > 0)
+        {
+            int remaining = maxLength - output.Length;
+            int count = Math.Min(remaining, read);
+
+            if (count > 0) output.Append(buffer, 0, count);
+
+            if (count < read) truncated = true;
+        }
+
+        if (truncated) output.Append("\n[Command output truncated]\n");
+
+        return output.ToString();
     }
 
     private static void WriteField(Stream stream, byte[] value)
