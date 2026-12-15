@@ -4,19 +4,6 @@ using CMCore.Mobile.Models;
 
 namespace CMCore.Mobile.Services;
 
-public record MediaSnapshot(string Status, string Track);
-public record HardwareSnapshot(
-    double CpuPercent,
-    double? CpuTemp,
-    double MemoryPercent,
-    double MemoryUsedGiB,
-    double MemoryTotalGiB,
-    double StoragePercent,
-    double StorageUsedGiB,
-    double StorageTotalGiB,
-    double? GpuPercent,
-    double? GpuTemp);
-
 public class OpenBenchService
 {
     private readonly SshService _sshService = new(DeviceSettings.OpenBenchUser, DeviceSettings.OpenBenchFingerprint);

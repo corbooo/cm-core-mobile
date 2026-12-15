@@ -4,13 +4,9 @@ using System.Text;
 using Renci.SshNet;
 using Renci.SshNet.Common;
 
-namespace CMCore.Mobile.Services;
+using CMCore.Mobile.Models;
 
-public record CommandResult(
-    string Output,
-    string Error,
-    int? ExitCode,
-    TimeSpan Duration);
+namespace CMCore.Mobile.Services;
 
 public class SshService
 {

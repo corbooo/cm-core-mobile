@@ -1,13 +1,14 @@
-
 using CMCore.Mobile.Services;
+using CMCore.Mobile.Components;
 
 namespace CMCore.Mobile.Views;
 
 public partial class TvRemotePage : ContentPage
 {
     private readonly SamsungTvService _tvService;
+    private readonly OperationRunner _operations = new();
 
-    private bool _busy;
+    private bool _busy => _operations.IsBusy;
 
     public TvRemotePage(SamsungTvService tvService)
     {
@@ -85,32 +86,5 @@ public partial class TvRemotePage : ContentPage
         TargetVolumeText.Text = $"Selected: {volume}";
     }
 
-    private async Task RunAsync(Func<Task<string>> action)
-    {
-        if (_busy) return;
-
-        _busy = true;
-
-        RemoteControls.IsEnabled = false;
-
-        FeedbackText.Text = "Working...";
-        FeedbackText.TextColor = Color.FromArgb("#98A3AD");
-
-        try
-        {
-            FeedbackText.Text = await action();
-            FeedbackText.TextColor = Color.FromArgb("#90EE90");
-        }
-        catch (Exception ex)
-        {
-            FeedbackText.Text = UserFeedback.Message(ex);
-            FeedbackText.TextColor = Color.FromArgb("#FF6347");
-        }
-        finally
-        {
-            _busy = false;
-
-            RemoteControls.IsEnabled = true;
-        }
-    }
+    private Task RunAsync(Func<Task<string>> action) { return _operations.RunAsync(RemoteControls, FeedbackText, action); }
 }

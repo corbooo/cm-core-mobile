@@ -3,6 +3,7 @@ using Renci.SshNet.Common;
 
 using CMCore.Mobile.Models;
 using CMCore.Mobile.Services;
+using CMCore.Mobile.Components;
 
 namespace CMCore.Mobile.Views;
 
@@ -111,7 +112,7 @@ public partial class CommandConsolePage : ContentPage
             AppendOutput("[Cancelled locally. Remote termination not confirmed.]\n\n");
 
             StatusText.Text = "Cancelled";
-            StatusText.TextColor = Color.FromArgb("#98A3AD");
+            StatusText.TextColor = StatusColors.Neutral;
         }
         catch (SshOperationTimeoutException)
         {
@@ -119,7 +120,7 @@ public partial class CommandConsolePage : ContentPage
             AppendOutput("[Command timed out]\n\n");
 
             StatusText.Text = "Timed out";
-            StatusText.TextColor = Color.FromArgb("#FF6347");
+            StatusText.TextColor = StatusColors.Error;
         }
         catch (Exception ex)
         {
@@ -127,7 +128,7 @@ public partial class CommandConsolePage : ContentPage
             AppendOutput($"[Error] {ex.Message}\n\n");
 
             StatusText.Text = "Execution not confirmed";
-            StatusText.TextColor = Color.FromArgb("#FF6347");
+            StatusText.TextColor = StatusColors.Error;
         }
         finally
         {
@@ -221,12 +222,12 @@ public partial class CommandConsolePage : ContentPage
         if (_locked)
         {
             StatusText.Text = "Console locked";
-            StatusText.TextColor = Color.FromArgb("#98A3AD");
+            StatusText.TextColor = StatusColors.Neutral;
         }
         else if (busy)
         {
             StatusText.Text = "Executing...";
-            StatusText.TextColor = Color.FromArgb("#98A3AD");
+            StatusText.TextColor = StatusColors.Neutral;
         }
     }
 
@@ -263,7 +264,7 @@ public partial class CommandConsolePage : ContentPage
         ResetOutput();
 
         StatusText.Text = "Console locked";
-        StatusText.TextColor = Color.FromArgb("#98A3AD");
+        StatusText.TextColor = StatusColors.Neutral;
 
         SetBusy(_busy);
     }
@@ -284,7 +285,7 @@ public partial class CommandConsolePage : ContentPage
             _locked = false;
 
             StatusText.Text = "Authenticated";
-            StatusText.TextColor = Color.FromArgb("#90EE90");
+            StatusText.TextColor = StatusColors.Success;
         }
         catch (Exception ex) { StatusText.Text = UserFeedback.Message(ex); }
         finally

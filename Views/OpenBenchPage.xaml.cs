@@ -1,12 +1,14 @@
-
 using CMCore.Mobile.Services;
+using CMCore.Mobile.Components;
 
 namespace CMCore.Mobile.Views;
 
 public partial class OpenBenchPage : ContentPage
 {
     private readonly OpenBenchService _service = new();
-    private bool _busy;
+    private readonly OperationRunner _operations = new();
+
+    private bool _busy => _operations.IsBusy;
 
     public OpenBenchPage()
     {
@@ -20,21 +22,21 @@ public partial class OpenBenchPage : ContentPage
         await RunAsync(async () =>
         {
             StatusText.Text = "Checking...";
-            StatusText.TextColor = Color.FromArgb("#98A3AD");
+            StatusText.TextColor = StatusColors.Neutral;
 
             try
             {
                 string hostname = await _service.GetStatusAsync();
 
                 StatusText.Text = "● Connected";
-                StatusText.TextColor = Color.FromArgb("#90EE90");
+                StatusText.TextColor = StatusColors.Success;
 
                 return $"Connected to {hostname}.";
             }
             catch
             {
                 StatusText.Text = "● Not connected";
-                StatusText.TextColor = Color.FromArgb("#FF6347");
+                StatusText.TextColor = StatusColors.Error;
                 throw;
             }
         });
@@ -47,7 +49,7 @@ public partial class OpenBenchPage : ContentPage
             await _service.WakeAsync();
 
             StatusText.Text = "Wake requested";
-            StatusText.TextColor = Color.FromArgb("#98A3AD");
+            StatusText.TextColor = StatusColors.Neutral;
 
             return "Wake packet sent. Refresh once booted.";
         });
@@ -67,7 +69,7 @@ public partial class OpenBenchPage : ContentPage
             if (!confirmed) return "Cancelled.";
 
             StatusText.Text = "Power state unknown";
-            StatusText.TextColor = Color.FromArgb("#98A3AD");
+            StatusText.TextColor = StatusColors.Neutral;
 
             try
             {
@@ -77,7 +79,7 @@ public partial class OpenBenchPage : ContentPage
             catch (Exception ex) when (ex is Renci.SshNet.Common.SshOperationTimeoutException or Renci.SshNet.Common.SshConnectionException)
             {
                 StatusText.Text = "Power state unknown";
-                StatusText.TextColor = Color.FromArgb("#98A3AD");
+                StatusText.TextColor = StatusColors.Neutral;
 
                 return $"{action} not confirmed. Refresh to verify.";
             }
@@ -88,33 +90,8 @@ public partial class OpenBenchPage : ContentPage
         });
     }
 
-    private async Task RunAsync(Func<Task<string>> action)
-    {
-        if (_busy) return;
-
-        _busy = true;
-        Controls.IsEnabled = false;
-
-        FeedbackText.Text = "Working...";
-        FeedbackText.TextColor = Color.FromArgb("#98A3AD");
-
-        try
-        {
-            FeedbackText.Text = await action();
-            FeedbackText.TextColor = Color.FromArgb("#90EE90");
-        }
-        catch (Exception ex)
-        {
-            FeedbackText.Text = UserFeedback.Message(ex);
-            FeedbackText.TextColor = Color.FromArgb("#FF6347");
-        }
-        finally
-        {
-            _busy = false;
-            Controls.IsEnabled = true;
-        }
-    }
-
+    private Task RunAsync(Func<Task<string>> action) { return _operations.RunAsync(Controls, FeedbackText, action); }
+    
     private async void MediaRefresh_Clicked(object? sender, EventArgs e) { await UpdateMediaAsync(); }
     private async void Media_Clicked(object? sender, EventArgs e)
     {
@@ -143,7 +120,7 @@ public partial class OpenBenchPage : ContentPage
             {
                 TrackText.Text = "Media unavailable";
                 MediaStatusText.Text = "Not confirmed";
-                MediaStatusText.TextColor = Color.FromArgb("#98A3AD");
+                MediaStatusText.TextColor = StatusColors.Neutral;
                 PlayPauseButton.ImageSource = "media_play.png";
                 SemanticProperties.SetDescription(PlayPauseButton, "Play or pause");
 
@@ -156,34 +133,21 @@ public partial class OpenBenchPage : ContentPage
     {
         await RunAsync(async () =>
         {
-            HardwareUpdatedText.Text = "Refreshing...";
+            Hardware.ShowRefreshing();
 
             try
             {
-                var hardware = await _service.GetHardwareAsync();
-
-                CpuText.Text = $"{hardware.CpuPercent:F0}% · {FormatTemperature(hardware.CpuTemp)}";
-                MemoryText.Text = $"{hardware.MemoryUsedGiB:F1} / {hardware.MemoryTotalGiB:F1} GiB · {hardware.MemoryPercent:F0}%";
-                GpuText.Text = hardware.GpuPercent is double gpu ? $"{gpu:F0}% · {FormatTemperature(hardware.GpuTemp)}" : "Unavailable";
-                StorageText.Text = $"{hardware.StorageUsedGiB:F0} / {hardware.StorageTotalGiB:F0} GiB · {hardware.StoragePercent:F0}%";
-
-                CpuBar.Progress = Math.Clamp(hardware.CpuPercent / 100, 0, 1);
-                MemoryBar.Progress = Math.Clamp(hardware.MemoryPercent / 100, 0, 1);
-                GpuBar.Progress = Math.Clamp((hardware.GpuPercent ?? 0) / 100, 0, 1);
-                StorageBar.Progress = Math.Clamp(hardware.StoragePercent / 100, 0, 1);
-
-                HardwareUpdatedText.Text = $"Last updated: {DateTime.Now:h:mm:ss tt}";
+                Hardware.Update(await _service.GetHardwareAsync());
 
                 return "Hardware information updated.";
             }
             catch
             {
-                HardwareUpdatedText.Text = "Refresh failed. Readings may be outdated.";
+                Hardware.ShowError();
                 throw;
             }
         });
     }
-    private static string FormatTemperature(double? temperature) { return temperature.HasValue ? $"{temperature.Value:F0}°C" : "—"; }
 
     private async void Console_Clicked(object? sender, EventArgs e)
     {

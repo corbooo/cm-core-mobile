@@ -5,17 +5,6 @@ using CMCore.Mobile.Models;
 
 namespace CMCore.Mobile.Services;
 
-public record WindowsHardwareSnapshot(
-    double CpuPercent,
-    double MemoryPercent,
-    double MemoryUsedGiB,
-    double MemoryTotalGiB,
-    double StoragePercent,
-    double StorageUsedGiB,
-    double StorageTotalGiB,
-    double? GpuPercent,
-    double? GpuTemp);
-
 public class WindowsService
 {
     private readonly SshService _sshService = new(DeviceSettings.WindowsUser, DeviceSettings.WindowsFingerprint);
@@ -161,7 +150,7 @@ public class WindowsService
 
         await _sshService.ExecuteAsync($"powershell.exe -NoProfile -NonInteractive -EncodedCommand {encoded}");
     }
-    public async Task<WindowsHardwareSnapshot> GetHardwareAsync()
+    public async Task<HardwareSnapshot> GetHardwareAsync()
     {
         string encoded = Convert.ToBase64String(Encoding.UTF8.GetBytes(HardwareScript));
         string command = "powershell.exe -NoProfile -NonInteractive -Command " + $"\"& ([scriptblock]::Create([Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('{encoded}'))))\"";
@@ -169,7 +158,7 @@ public class WindowsService
 
         if (result.ExitCode != 0) { throw new Exception(string.IsNullOrWhiteSpace(result.Error) ? "Hardware query failed." : result.Error.Trim()); }
 
-        return JsonSerializer.Deserialize<WindowsHardwareSnapshot>(result.Output) ?? throw new Exception("Invalid hardware response.");
+        return JsonSerializer.Deserialize<HardwareSnapshot>(result.Output) ?? throw new Exception("Invalid hardware response.");
     }
 
 }

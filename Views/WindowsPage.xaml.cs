@@ -1,12 +1,16 @@
 using CMCore.Mobile.Services;
+using CMCore.Mobile.Components;
 
 namespace CMCore.Mobile.Views;
 
 public partial class WindowsPage : ContentPage
 {
     private readonly WindowsService _service = new();
+    private readonly OperationRunner _operations = new();
 
-    private bool _busy;
+    private bool _sleepBusy;
+
+    private bool _busy => _operations.IsBusy || _sleepBusy;
     private bool _sleepPending;
     private bool _wakePending;
     private bool _wakeRequestedDuringSleep;
@@ -16,26 +20,27 @@ public partial class WindowsPage : ContentPage
         InitializeComponent();
     }
     
-    private async void Back_Clicked(object? sender, EventArgs e) { if (!_busy) await Navigation.PopAsync(); }
-    protected override bool OnBackButtonPressed() { return _busy || base.OnBackButtonPressed(); }
+    private async void Back_Clicked(object? sender, EventArgs e) { if (!_busy && !_wakePending) await Navigation.PopAsync(); }
+
+    protected override bool OnBackButtonPressed() { return _busy || _wakePending || base.OnBackButtonPressed(); }
 
     private async void Refresh_Clicked(object? sender, EventArgs e)
     {
         await RunAsync(async () =>
         {
-            SetStatus("Checking...", "#98A3AD");
+            SetStatus("Checking...", StatusColors.Neutral);
 
             try
             {
                 string username = await _service.GetStatusAsync();
 
-                SetStatus("● Connected", "#90EE90");
+                SetStatus("● Connected", StatusColors.Success);
 
                 return $"Connected as {username}.";
             }
             catch
             {
-                SetStatus("● Not connected", "#FF6347");
+                SetStatus("● Not connected", StatusColors.Error);
                 throw;
             }
         });
@@ -51,7 +56,7 @@ public partial class WindowsPage : ContentPage
             {
                 await _service.WakeAsync();
 
-                SetStatus("Wake requested", "#98A3AD");
+                SetStatus("Wake requested", StatusColors.Neutral);
 
                 return "Wake packet sent. Refresh once awake.";
             });
@@ -67,17 +72,17 @@ public partial class WindowsPage : ContentPage
         {
             await _service.WakeAsync();
 
-            SetStatus("Wake requested", "#98A3AD");
+            SetStatus("Wake requested", StatusColors.Neutral);
 
             FeedbackText.Text = "Wake packet sent.";
-            FeedbackText.TextColor = Color.FromArgb("#90EE90");
+            FeedbackText.TextColor = StatusColors.Success;
         }
         catch (Exception ex)
         {
             _wakeRequestedDuringSleep = false;
 
             FeedbackText.Text = UserFeedback.Message(ex);
-            FeedbackText.TextColor = Color.FromArgb("#FF6347");
+            FeedbackText.TextColor = StatusColors.Error;
         }
         finally
         {
@@ -90,7 +95,7 @@ public partial class WindowsPage : ContentPage
     {
         if (_busy || _wakePending) return;
 
-        _busy = true;
+        _sleepBusy = true;
 
         try
         {
@@ -103,13 +108,13 @@ public partial class WindowsPage : ContentPage
 
             SleepButton.IsEnabled = false;
             StatusRefreshButton.IsEnabled = false;
-            HardwareRefreshButton.IsEnabled = false;
+            Hardware.IsEnabled = false;
             ConsoleButton.IsEnabled = false;
 
-            SetStatus("Sleep requested", "#98A3AD");
+            SetStatus("Sleep requested", StatusColors.Neutral);
 
             FeedbackText.Text = "Sending sleep command...";
-            FeedbackText.TextColor = Color.FromArgb("#98A3AD");
+            FeedbackText.TextColor = StatusColors.Neutral;
 
             await _service.SleepAsync();
 
@@ -119,84 +124,51 @@ public partial class WindowsPage : ContentPage
         {
             if (!_wakeRequestedDuringSleep)
             {
-                SetStatus("Power state unknown", "#98A3AD");
+                SetStatus("Power state unknown", StatusColors.Neutral);
 
                 FeedbackText.Text = ex is Renci.SshNet.Common.SshOperationTimeoutException or Renci.SshNet.Common.SshConnectionException ? "Sleep may have started. Refresh or use Wake." : UserFeedback.Message(ex);
-                FeedbackText.TextColor = Color.FromArgb("#98A3AD");
+                FeedbackText.TextColor = StatusColors.Neutral;
             }
         }
         finally
         {
             _sleepPending = false;
-            _busy = false;
+            _sleepBusy = false;
 
             SleepButton.IsEnabled = true;
             StatusRefreshButton.IsEnabled = true;
-            HardwareRefreshButton.IsEnabled = true;
+            Hardware.IsEnabled = true;
             ConsoleButton.IsEnabled = true;
         }
     }
 
-    private void SetStatus(string text, string color)
+    private void SetStatus(string text, Color color)
     {
         StatusText.Text = text;
-        StatusText.TextColor = Color.FromArgb(color);
+        StatusText.TextColor = color;
     }
 
-    private async Task RunAsync(Func<Task<string>> action)
+    private Task RunAsync(Func<Task<string>> action)
     {
-        if (_busy || _wakePending) return;
+        if (_busy || _wakePending) return Task.CompletedTask;
 
-        _busy = true;
-        Controls.IsEnabled = false;
-
-        FeedbackText.Text = "Working...";
-        FeedbackText.TextColor = Color.FromArgb("#98A3AD");
-
-        try
-        {
-            FeedbackText.Text = await action();
-            FeedbackText.TextColor = Color.FromArgb("#90EE90");
-        }
-        catch (Exception ex)
-        {
-            FeedbackText.Text = UserFeedback.Message(ex);
-            FeedbackText.TextColor = Color.FromArgb("#FF6347");
-        }
-        finally
-        {
-            _busy = false;
-            Controls.IsEnabled = true;
-        }
+        return _operations.RunAsync(Controls, FeedbackText, action);
     }
 
     private async void HardwareRefresh_Clicked(object? sender, EventArgs e)
     {
         await RunAsync(async () =>
         {
-            HardwareUpdatedText.Text = "Refreshing...";
+            Hardware.ShowRefreshing();
 
             try
             {
-                var hardware = await _service.GetHardwareAsync();
-                CpuText.Text = $"{hardware.CpuPercent:F0}%";
-                MemoryText.Text = $"{hardware.MemoryUsedGiB:F1} / {hardware.MemoryTotalGiB:F1} GiB · {hardware.MemoryPercent:F0}%";
-
-                string gpuTemp = hardware.GpuTemp is double temp ? $"{temp:F0}°C" : "—";
-                GpuText.Text = hardware.GpuPercent is double gpu ? $"{gpu:F0}% · {gpuTemp}" : "Unavailable";
-                StorageText.Text =  $"{hardware.StorageUsedGiB:F0} / {hardware.StorageTotalGiB:F0} GiB · {hardware.StoragePercent:F0}%";
-
-                CpuBar.Progress = Math.Clamp(hardware.CpuPercent / 100, 0, 1);
-                MemoryBar.Progress = Math.Clamp(hardware.MemoryPercent / 100, 0, 1);
-                GpuBar.Progress = Math.Clamp((hardware.GpuPercent ?? 0) / 100, 0, 1);
-                StorageBar.Progress = Math.Clamp(hardware.StoragePercent / 100, 0, 1);
-                HardwareUpdatedText.Text = $"Last updated: {DateTime.Now:h:mm:ss tt}";
-
+                Hardware.Update(await _service.GetHardwareAsync());
                 return "Hardware information updated.";
             }
             catch
             {
-                HardwareUpdatedText.Text = "Refresh failed. Readings may be outdated.";
+                Hardware.ShowError();
                 throw;
             }
         });

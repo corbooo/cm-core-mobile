@@ -1,6 +1,7 @@
 
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:components="clr-namespace:CMCore.Mobile.Components"
              x:Class="CMCore.Mobile.Views.WindowsPage"
              Shell.NavBarIsVisible="False"
              SafeAreaEdges="Container"
@@ -34,54 +35,11 @@
                 </Grid>
 
                 <VerticalStackLayout  Spacing="12">
-                    <Border BackgroundColor="{StaticResource SurfaceColor}" Stroke="{StaticResource BorderColor}" StrokeShape="RoundRectangle 22" Padding="15">
-                        <VerticalStackLayout Spacing="12">
-                            <Grid ColumnDefinitions="*,Auto">
-                                <Label Text="Hardware" FontSize="18" FontAttributes="Bold" TextColor="{StaticResource MutedColor}" VerticalOptions="Center"/>
-                                <Button x:Name="HardwareRefreshButton" Grid.Column="1" Text="↻" FontSize="22" WidthRequest="44" Clicked="HardwareRefresh_Clicked"/>
-                            </Grid>
 
-                            <!-- CPU -->
-                            <VerticalStackLayout Spacing="5">
-                                <Grid ColumnDefinitions="*,Auto">
-                                    <Label Text="CPU" TextColor="{StaticResource TextColor}" FontAttributes="Bold"/>
-                                    <Label Grid.Column="1" x:Name="CpuText" Text="—" TextColor="{StaticResource MutedColor}"/>
-                                </Grid>
-                                <ProgressBar x:Name="CpuBar" Progress="0" HeightRequest="6" ProgressColor="{StaticResource AccentColor}"/>
-                            </VerticalStackLayout>
+                    <components:HardwarePanel x:Name="Hardware" RefreshRequested="HardwareRefresh_Clicked"/>
 
-                            <!-- RAM -->
-                            <VerticalStackLayout Spacing="5">
-                                <Grid ColumnDefinitions="*,Auto">
-                                    <Label Text="RAM" TextColor="{StaticResource TextColor}" FontAttributes="Bold"/>
-                                    <Label Grid.Column="1" x:Name="MemoryText" Text="—" TextColor="{StaticResource MutedColor}"/>
-                                </Grid>
-                                <ProgressBar x:Name="MemoryBar" Progress="0" HeightRequest="6" ProgressColor="{StaticResource AccentColor}"/>
-                            </VerticalStackLayout>
-
-                            <!-- GPU -->
-                            <VerticalStackLayout Spacing="5">
-                                <Grid ColumnDefinitions="*,Auto">
-                                    <Label Text="GPU" TextColor="{StaticResource TextColor}" FontAttributes="Bold"/>
-                                    <Label Grid.Column="1" x:Name="GpuText" Text="—" TextColor="{StaticResource MutedColor}"/>
-                                </Grid>
-                                <ProgressBar x:Name="GpuBar" Progress="0" HeightRequest="6" ProgressColor="{StaticResource AccentColor}"/>
-                            </VerticalStackLayout>
-
-                            <!-- Storage -->
-                            <VerticalStackLayout Spacing="5">
-                                <Grid ColumnDefinitions="*,Auto">
-                                    <Label Text="Storage" TextColor="{StaticResource TextColor}" FontAttributes="Bold"/>
-                                    <Label Grid.Column="1" x:Name="StorageText" Text="—" TextColor="{StaticResource MutedColor}"/>
-                                </Grid>
-                                <ProgressBar x:Name="StorageBar" Progress="0" HeightRequest="6" ProgressColor="{StaticResource AccentColor}"/>
-                            </VerticalStackLayout>
-
-                            <Label x:Name="HardwareUpdatedText" Text="Not checked" FontSize="11" TextColor="{StaticResource MutedColor}"/>
-
-                        </VerticalStackLayout>
-                    </Border>
                     <Button x:Name="ConsoleButton" Text="›_   Command console" Clicked="Console_Clicked" FontAttributes="Bold"/>
+                    
                 </VerticalStackLayout>
             </VerticalStackLayout>
         </ScrollView>
