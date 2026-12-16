@@ -10,6 +10,7 @@
                 <Button Text="‹" WidthRequest="48" FontSize="24" Clicked="Back_Clicked"/>
                 <Label Text="Settings" FontSize="25" FontAttributes="Bold" TextColor="{StaticResource TextColor}" VerticalOptions="Center"/>
             </HorizontalStackLayout>
+
             <Border BackgroundColor="{StaticResource SurfaceColor}" Stroke="{StaticResource BorderColor}" StrokeShape="RoundRectangle 22" Padding="18">
                 <VerticalStackLayout Spacing="12">
                     <Label Text="This phone" FontSize="21" FontAttributes="Bold" TextColor="{StaticResource TextColor}"/>
@@ -18,6 +19,7 @@
                     <Label x:Name="FeedbackText" Text="No key is shared until you request it." FontSize="12" TextColor="{StaticResource MutedColor}"/>
                 </VerticalStackLayout>
             </Border>
+
             <Border BackgroundColor="{StaticResource SurfaceColor}" Stroke="{StaticResource BorderColor}" StrokeShape="RoundRectangle 22" Padding="18">
                 <VerticalStackLayout Spacing="9">
                     <Label Text="Connections" FontSize="20" FontAttributes="Bold" TextColor="{StaticResource TextColor}"/>
@@ -27,6 +29,23 @@
                     <Label Text="Devices are discovered on demand. No background scanning." FontSize="13" TextColor="{StaticResource MutedColor}"/>
                 </VerticalStackLayout>
             </Border>
+
+            <Border BackgroundColor="{StaticResource SurfaceColor}" Stroke="{StaticResource BorderColor}" StrokeShape="RoundRectangle 22" Padding="15">
+                <VerticalStackLayout Spacing="12">
+                    <Label Text="Connection diagnostics" FontSize="18" FontAttributes="Bold" TextColor="{StaticResource TextColor}"/>
+                    <Label x:Name="DiagnosticsText" Text="Run diagnostics to check your connections." FontSize="13" TextColor="{StaticResource MutedColor}"/>
+                    <Button x:Name="DiagnosticsButton" Text="Run diagnostics" Clicked="Diagnostics_Clicked"/>
+                </VerticalStackLayout>
+            </Border>
+
+            <Border BackgroundColor="{StaticResource SurfaceColor}" Stroke="{StaticResource BorderColor}" StrokeShape="RoundRectangle 22" Padding="15">
+                <VerticalStackLayout Spacing="12">
+                    <Label Text="TV pairing" FontSize="18" FontAttributes="Bold" TextColor="{StaticResource TextColor}"/>
+                    <Label Text="Reset your saved TV authorization if remote controls stop working." FontSize="13" TextColor="{StaticResource MutedColor}"/>
+                    <Button Text="Reset TV pairing" Clicked="ResetTvPairing_Clicked" BackgroundColor="{StaticResource PowerDownColor}" TextColor="{StaticResource PowerDownTextColor}"/>
+                </VerticalStackLayout>
+            </Border>
+
             <Label x:Name="VersionText" FontSize="12" TextColor="{StaticResource MutedColor}" HorizontalTextAlignment="Center"/>
         </VerticalStackLayout>
     </ScrollView>

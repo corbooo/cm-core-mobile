@@ -94,6 +94,12 @@ public class SamsungTvService
         await Task.Delay(500);
     }
 
+    public async Task PowerOffAsync()
+    {
+        if (!DeviceDiscoveryService.IsOnHomeNetwork()) throw new InvalidOperationException("Connect to your home Wi-Fi.");
+        if (await IsAvailableAsync()) await SendKeyAsync("KEY_POWER");
+    }
+
     private async Task<string> ReceiveMessageAsync(ClientWebSocket socket, CancellationToken cancellationToken)
     {
         byte[] buffer = new byte[4096];
@@ -295,4 +301,7 @@ public class SamsungTvService
         }
         catch (InvalidOperationException) { return false; }
     }
+
+    public async Task<bool> HasPairingTokenAsync() { return !string.IsNullOrWhiteSpace( await SecureStorage.Default.GetAsync(TokenKey)); }
+    public void ResetPairing() { SecureStorage.Default.Remove(TokenKey); }
 }

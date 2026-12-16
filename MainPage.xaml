@@ -1,11 +1,11 @@
-<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+﻿<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              x:Class="CMCore.Mobile.MainPage"
              Shell.NavBarIsVisible="False"
              SafeAreaEdges="Container"
              BackgroundColor="{StaticResource BackgroundColor}">
     <ScrollView VerticalScrollBarVisibility="Never">
-        <VerticalStackLayout Padding="20,16,20,24" Spacing="14">
+        <VerticalStackLayout x:Name="DashboardControls" Padding="20,16,20,24" Spacing="14">
             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
                 <HorizontalStackLayout Spacing="3">
                     <Image Source="cmlogo.png" WidthRequest="44" HeightRequest="36" Aspect="AspectFit"/>
@@ -24,6 +24,14 @@
                 <VerticalStackLayout Spacing="6">
                     <Label Text="YOUR WORKSPACE" FontSize="11" CharacterSpacing="2" FontAttributes="Bold" TextColor="{StaticResource AccentColor}"/>
                     <Label Text="Control central." FontSize="32" FontAttributes="Bold" TextColor="{StaticResource TextColor}"/>
+
+                    <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
+                        <Button Text="Startup All" ImageSource="power_on.png" ContentLayout="Left,8" Style="{StaticResource WakeButtonStyle}" Clicked="StartupAll_Clicked"/>
+                        <Button Grid.Column="1" Text="Shutdown All" Style="{StaticResource PowerDownButtonStyle}" Clicked="ShutdownAll_Clicked"/>
+                    </Grid>
+
+                    <Label x:Name="DashboardFeedback" Text="Ready" FontSize="12" TextColor="{StaticResource MutedColor}"/>
+                    
                     <Label Text="Three devices. One place." FontSize="14" TextColor="{StaticResource MutedColor}"/>
                 </VerticalStackLayout>
             </Border>
