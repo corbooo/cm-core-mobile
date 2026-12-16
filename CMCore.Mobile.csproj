@@ -12,8 +12,8 @@
 
         <ApplicationTitle>CM Core</ApplicationTitle>
         <ApplicationId>com.corbinm.cmcore</ApplicationId>
-        <ApplicationDisplayVersion>0.1.0</ApplicationDisplayVersion>
-        <ApplicationVersion>1</ApplicationVersion>
+        <ApplicationDisplayVersion>1.0.0</ApplicationDisplayVersion>
+        <ApplicationVersion>2</ApplicationVersion>
 
         <SupportedOSPlatformVersion>21.0</SupportedOSPlatformVersion>
     </PropertyGroup>
