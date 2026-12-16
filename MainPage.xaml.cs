@@ -22,9 +22,18 @@ public partial class MainPage : ContentPage
             DashboardFeedback,
             async () =>
             {
-                WindowsStatus.Text = "Checking...";
-                OpenBenchStatus.Text = "Checking...";
-                TvStatus.Text = "Checking...";
+                foreach (var status in new[] { WindowsStatus, OpenBenchStatus, TvStatus })
+                {
+                    status.Text = "Checking...";
+                    status.TextColor = StatusColors.Neutral;
+                }
+
+                if (!DeviceDiscoveryService.IsOnHomeNetwork())
+                {
+                    foreach (var status in new[] { WindowsStatus, OpenBenchStatus, TvStatus }) status.Text = "Not checked";
+
+                    throw new InvalidOperationException("Connect to your home Wi-Fi.");
+                }
 
                 await Task.WhenAll(
                     RefreshDeviceAsync(WindowsStatus, async () => { await _windowsService.GetStatusAsync(); return true; }),
@@ -72,7 +81,7 @@ public partial class MainPage : ContentPage
 
                 if (!startup)
                 {
-                    bool confirmed = await DisplayAlertAsync("Shutdown All", "Sleep Windows, shut down OpenBench and turn off the TV?", "Shutdown All", "Cancel");
+                    bool confirmed = await DisplayAlertAsync("Shutdown All", "Sleep Windows, shut down OpenBench and toggle the TV if reachable? If the TV just turned off, wait before repeating.", "Shutdown All", "Cancel");
 
                     if (!confirmed) return "Cancelled.";
                 }
@@ -80,22 +89,31 @@ public partial class MainPage : ContentPage
                 await Task.WhenAll(
                     RequestPowerAsync(WindowsStatus, startup ? _windowsService.WakeAsync : _windowsService.SleepAsync, startup ? "Wake requested" : "Sleep requested"),
                     RequestPowerAsync( OpenBenchStatus, startup ? _openBenchService.WakeAsync : _openBenchService.ShutdownAsync, startup ? "Wake requested" : "Shutdown requested"),
-                    RequestPowerAsync( TvStatus, startup ? _tvService.WakeAsync : _tvService.PowerOffAsync, startup ? "Wake requested" : "Power off requested")
+                    startup
+                        ? RequestPowerAsync(TvStatus, _tvService.WakeAsync, "Wake requested")
+                        : RequestPowerAsync(TvStatus, async () => await _tvService.PowerOffAsync() ? "Power toggle sent" : "Unavailable — not sent")
                 );
 
                 return "Power operations finished. Refresh to verify.";
             });
     }
-    private async Task RequestPowerAsync(Label status, Func<Task> action, string requestedStatus)
+    private Task RequestPowerAsync(Label status, Func<Task> action, string requestedStatus)
+    {
+        return RequestPowerAsync(status, async () =>
+        {
+            await action();
+            return requestedStatus;
+        });
+    }
+
+    private async Task RequestPowerAsync(Label status, Func<Task<string>> action)
     {
         status.Text = "Sending request...";
         status.TextColor = StatusColors.Neutral;
 
         try
         {
-            await action();
-
-            status.Text = requestedStatus;
+            status.Text = await action();
             status.TextColor = StatusColors.Neutral;
         }
         catch (Exception ex)

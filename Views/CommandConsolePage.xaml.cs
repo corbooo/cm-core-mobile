@@ -96,6 +96,11 @@ public partial class CommandConsolePage : ContentPage
         {
             var result = await _sshService.ExecuteCommandAsync(command, TimeSpan.FromSeconds(30), cancellation.Token);
 
+            // A command can complete just as the console is locked or cancelled.
+            // Never repopulate the cleared console with a late result.
+            if (_locked) return;
+            cancellation.Token.ThrowIfCancellationRequested();
+
             if (!string.IsNullOrEmpty(result.Output)) AppendOutput(result.Output.TrimEnd('\r', '\n') + "\n");
             if (!string.IsNullOrEmpty(result.Error)) AppendOutput("[stderr]\n" + result.Error.TrimEnd('\r', '\n') + "\n");
 
@@ -186,6 +191,8 @@ public partial class CommandConsolePage : ContentPage
     private void Clear_Clicked(object? sender, EventArgs e) { if (!_busy && !_locked) ResetOutput(); }
     private async void Copy_Clicked(object? sender, EventArgs e)
     {
+        if (_locked || _busy || _authenticating) return;
+
         try
         {
             await Clipboard.Default.SetTextAsync(OutputText.Text);

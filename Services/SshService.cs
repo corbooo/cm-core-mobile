@@ -22,8 +22,6 @@ public class SshService
         _fingerprint = fingerprint;
     }
 
-    public Task<string> GetPublicKeyAsync() { return SshIdentityService.GetPublicKeyAsync(); }
-
     public async Task<string> ExecuteAsync(string command)
     {
         var result = await ExecuteCommandAsync(command, TimeSpan.FromSeconds(10));
@@ -122,6 +120,8 @@ public class SshService
         if (!fingerprintMatched) throw new InvalidOperationException( "SSH server identity could not be verified.");
 
         cancellationToken.ThrowIfCancellationRequested();
+
+        if (!DeviceDiscoveryService.IsOnHomeNetwork()) throw new InvalidOperationException("Home Wi-Fi connection lost.");
 
         if (Preferences.Default.Get(cacheKey, "") != address) Preferences.Default.Set(cacheKey, address);
 

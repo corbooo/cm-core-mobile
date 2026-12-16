@@ -90,7 +90,6 @@ public class OpenBenchService
         }, allow_nan=False))
         """;
 
-    public Task<string> GetPublicKeyAsync() { return _sshService.GetPublicKeyAsync(); }
     public Task<string> GetStatusAsync() { return _sshService.ExecuteAsync("hostname"); }
     public Task WakeAsync() { return _wakeService.WakeAsync(DeviceSettings.OpenBenchMacAddress, DeviceSettings.BroadcastAddress); }
     public async Task ShutdownAsync() { await _sshService.ExecuteAsync("sudo -n /usr/bin/systemctl poweroff"); }

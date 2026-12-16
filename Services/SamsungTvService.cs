@@ -38,6 +38,13 @@ public class SamsungTvService
     public async Task SendKeyAsync(string key)
     {
         string host = await ResolveTvHostAsync();
+        await SendKeyAtAsync(host, key);
+    }
+
+    private async Task SendKeyAtAsync(string host, string key)
+    {
+        if (!DeviceDiscoveryService.IsOnHomeNetwork() || !DeviceDiscoveryService.IsHomeAddress(host)) throw new InvalidOperationException("Invalid TV network connection.");
+
         string? token = await SecureStorage.Default.GetAsync(TokenKey);
         string name = Convert.ToBase64String(Encoding.UTF8.GetBytes("CM Core Mobile"));
         var uri = new UriBuilder("wss", host, 8002, "/api/v2/channels/samsung.remote.control");
@@ -90,14 +97,27 @@ public class SamsungTvService
 
         byte[] payload = JsonSerializer.SerializeToUtf8Bytes(command);
 
+        if (!DeviceDiscoveryService.IsOnHomeNetwork())throw new InvalidOperationException("Home Wi-Fi connection lost.");
+
         await socket.SendAsync(new ArraySegment<byte>(payload), WebSocketMessageType.Text, true, timeout.Token);
         await Task.Delay(500);
     }
 
-    public async Task PowerOffAsync()
+     public async Task<bool> PowerOffAsync()
     {
         if (!DeviceDiscoveryService.IsOnHomeNetwork()) throw new InvalidOperationException("Connect to your home Wi-Fi.");
-        if (await IsAvailableAsync()) await SendKeyAsync("KEY_POWER");
+
+        string host;
+        try { host = await ResolveTvHostAsync(); }
+        catch (InvalidOperationException ex) when (ex.Message == "TV not found. Wake it or check its network connection.")
+        {
+            // An unreachable TV may already be off. Do not report a sent command.
+            return false;
+        }
+
+        // This TV supports a power toggle, not a reliable discrete power-off.
+        await SendKeyAtAsync(host, "KEY_POWER");
+        return true;
     }
 
     private async Task<string> ReceiveMessageAsync(ClientWebSocket socket, CancellationToken cancellationToken)
