@@ -1,21 +1,33 @@
 # Build outputs
 bin/
 obj/
+*.apk
+*.aab
 
-# User-specific files
+# IDE files
 .vs/
 *.user
 *.suo
 
 # OS-generated files
 .DS_Store
+Thumbs.db
 
-# Signing credentials
+# Personal device configuration
+/Models/DeviceSettings.cs
+/Platforms/Android/Resources/xml/network_security_config.xml
+
+# Credentials and signing
+.env
+.env.*
+!.env.example
+.ssh/
 *.keystore
 *.jks
 *.pfx
 *.p12
-
-# Local signing configuration
+*.pem
+*.key
+*.ppk
 signing.properties
 keystore.properties

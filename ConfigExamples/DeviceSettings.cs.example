@@ -1,0 +1,17 @@
+namespace CMCore.Mobile.Models;
+
+public static class DeviceSettings
+{
+    public const string WindowsUser = "";
+    public const string WindowsMacAddress = "";
+    public const string WindowsFingerprint = "";
+
+    public const string BroadcastAddress = "";
+
+    public const string OpenBenchUser = "";
+    public const string OpenBenchMacAddress = "";
+    public const string OpenBenchFingerprint = "";
+
+    public const string TvMacAddress = "";
+    public const string TvCertificateSha256 = "";
+}
